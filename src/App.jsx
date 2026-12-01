@@ -43,7 +43,7 @@ function calculateAge(dateString) {
 
 
 
-function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange }) {
+function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true }) {
   const [cycles, setCycles] = useState([]);
   const [levels, setLevels] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -161,7 +161,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange }) {
           </select>
           <button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button>
         </div>
-        {selectedCycle?.estado !== 'cerrado' && <div className="group-create-panel">
+        {canEdit && selectedCycle?.estado !== 'cerrado' && <div className="group-create-panel">
           <div><strong>Agregar otro grupo</strong><span>Úsalo cuando un nivel necesite más de un grupo del mismo sexo.</span></div>
           <div className="group-create-controls">
             <select aria-label="Nivel del nuevo grupo" value={newLevelId} onChange={e=>setNewLevelId(e.target.value)}>
@@ -187,11 +187,11 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange }) {
               <div className="group-member-list">
                 {members.map(member=><div className="group-member-row" key={member.id}>
                   <span><strong>{member.nombre_integrante}</strong><small>{member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante}</small></span>
-                  {!group.historico && <button className="text-button" type="button" onClick={()=>removeMember(member)} disabled={saving}>Quitar</button>}
+                  {canEdit && !group.historico && <button className="text-button" type="button" onClick={()=>removeMember(member)} disabled={saving}>Quitar</button>}
                 </div>)}
                 {!members.length && <p className="group-empty">Aún no hay integrantes asignados.</p>}
               </div>
-              {!group.historico && <div className="group-add-member">
+              {canEdit && !group.historico && <div className="group-add-member">
                 <select aria-label={'Agregar integrante a '+group.nombre} value={memberSelections[group.id] || ''} onChange={e=>setMemberSelections(current=>({...current,[group.id]:e.target.value}))}>
                   <option value="">Seleccionar inscrito compatible…</option>
                   {candidates.map(person=><option key={person.id} value={person.id}>{person.nombre_completo} · {person.tipo === 'entrenante' ? 'Entrenante' : person.tipo}</option>)}
@@ -210,7 +210,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange }) {
 }
 
 
-function Cabanas({ onBack, globalCycleId, onGlobalCycleChange }) {
+function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true }) {
   const [cycles, setCycles] = useState([]);
   const [groups, setGroups] = useState([]);
   const [cabanas, setCabanas] = useState([]);
@@ -306,7 +306,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange }) {
       {notice&&<p className="field-hint" role="status">{notice}</p>}
       <div className="finance-toolbar"><label htmlFor="cabana-cycle">Ciclo</label><select id="cabana-cycle" value={cycleId} onChange={e=>{setCycleId(e.target.value);onGlobalCycleChange?.(e.target.value);}}>{cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}</select><button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button></div>
       <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article></div>
-      {selectedCycle?.estado!=='cerrado'&&<div className="cabin-forms">
+      {canEdit && selectedCycle?.estado!=='cerrado'&&<div className="cabin-forms">
         <form className="profile-card cabin-form" onSubmit={addCabana}><p className="eyebrow">REGISTRAR ESPACIO</p><h3>Nueva cabaña</h3>
           <label htmlFor="cabana-name">Nombre o número *</label><input id="cabana-name" value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Cabaña 1" required/>
           <label htmlFor="cabana-sex">Para *</label><select id="cabana-sex" value={sex} onChange={e=>setSex(e.target.value)}><option value="F">Hermanas</option><option value="M">Hermanos</option></select>
@@ -325,9 +325,9 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange }) {
         const members=assignedTo(cabana); const used=occupancy(cabana);
         return <article className="cabin-card" key={cabana.id}><div className="cabin-card-heading"><div><span>{cabana.sexo==='F'?'Hermanas':'Hermanos'}{cabana.ubicacion?' · '+cabana.ubicacion:''}</span><h3>{cabana.nombre}</h3></div><strong>{used}/{cabana.capacidad}</strong></div>
           <div className="cabin-capacity-track"><span style={{width:Math.min(100,cabana.capacidad?used/cabana.capacidad*100:0)+'%'}}/></div>
-          <div className="cabin-group-list">{members.map(g=>{const link=cycleAssignments.find(x=>x.grupo_id===g.id);return <div className="cabin-group-row" key={g.id}><span><strong>{g.nombre}</strong><small>Nivel {g.nivel_numero} · {groupSize(g)} integrantes</small></span><button className="text-button" type="button" onClick={()=>removeAssignment(link)} disabled={saving}>Retirar</button></div>;})}
+          <div className="cabin-group-list">{members.map(g=>{const link=cycleAssignments.find(x=>x.grupo_id===g.id);return <div className="cabin-group-row" key={g.id}><span><strong>{g.nombre}</strong><small>Nivel {g.nivel_numero} · {groupSize(g)} integrantes</small></span>{canEdit && <button className="text-button" type="button" onClick={()=>removeAssignment(link)} disabled={saving}>Retirar</button>}</div>;})}
           {!members.length&&<p className="group-empty">Todavía no hay grupos asignados.</p>}</div>
-          <div className="cabin-edit-row"><label>Capacidad <input aria-label={'Capacidad de '+cabana.nombre} type="number" min={Math.max(1,used)} defaultValue={cabana.capacidad} key={cabana.id+'-'+cabana.capacidad}/></label><label>Ubicación <input aria-label={'Ubicación de '+cabana.nombre} defaultValue={cabana.ubicacion||''} key={cabana.id+'-loc-'+(cabana.ubicacion||'')} /></label><button className="text-button" type="button" disabled={saving} onClick={e=>{const box=e.currentTarget.parentElement;updateCabana(cabana,box.querySelector('input[type=number]').value,box.querySelector('input[type=text]').value);}}>Guardar cambios</button></div>
+          {canEdit && <div className="cabin-edit-row"><label>Capacidad <input aria-label={'Capacidad de '+cabana.nombre} type="number" min={Math.max(1,used)} defaultValue={cabana.capacidad} key={cabana.id+'-'+cabana.capacidad}/></label><label>Ubicación <input aria-label={'Ubicación de '+cabana.nombre} defaultValue={cabana.ubicacion||''} key={cabana.id+'-loc-'+(cabana.ubicacion||'')} /></label><button className="text-button" type="button" disabled={saving} onClick={e=>{const box=e.currentTarget.parentElement;updateCabana(cabana,box.querySelector('input[type=number]').value,box.querySelector('input[type=text]').value);}}>Guardar cambios</button></div>}
         </article>;
       })}
       {!cycleCabanas.length&&<div className="empty-state">Todavía no hay cabañas configuradas para este ciclo. Agrega los espacios del lugar actual.</div>}
@@ -924,7 +924,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (activeModule === 'Iglesias' && profile?.rol === 'coordinacion_general' && profile.activo) {
+    if (activeModule === 'Iglesias' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && profile.activo) {
       loadChurches();
     }
   }, [activeModule, profile, globalCycleId]);
@@ -959,7 +959,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (activeModule === 'Participantes' && profile?.rol === 'coordinacion_general' && profile.activo) {
+    if (activeModule === 'Participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && profile.activo) {
       loadParticipants();
     }
   }, [activeModule, profile]);
@@ -1027,7 +1027,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (activeModule === 'Inscripciones' && profile?.rol === 'coordinacion_general' && profile.activo) {
+    if (activeModule === 'Inscripciones' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && profile.activo) {
       loadEnrollments();
     }
   }, [activeModule, profile]);
@@ -1656,14 +1656,14 @@ export default function App() {
       supabase.from('ciclos_escolares').select('id, anio, estado').order('anio', { ascending: false }),
       supabase.from('participantes').select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at'),
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
-      profile?.rol === 'coordinacion_general' ? supabase.from('niveles').select('id, numero, nombre, activo').order('numero', { ascending: true }) : Promise.resolve({ data: [], error: null }),
+      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('niveles').select('id, numero, nombre, activo').order('numero', { ascending: true }) : Promise.resolve({ data: [], error: null }),
       supabase.from('inscripciones').select('id, participante_id, ciclo_id, nivel_id, tipo_inscripcion, tipo_participacion, estado'),
-      supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_final'),
-      supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago'),
-      supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha'),
-      profile?.rol === 'coordinacion_general' ? supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero') : Promise.resolve({ data: [], error: null }),
+      profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_final'),
+      profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago'),
+      profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha'),
+      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero') : Promise.resolve({ data: [], error: null }),
     ]);
-    if (cyclesError || participantsError || churchesError || levelsError || enrollmentsError || feesError || paymentsError || movementsError || studyGroupsError) {
+    if (cyclesError || participantsError || churchesError || levelsError || enrollmentsError || (profile?.rol !== 'consulta' && (feesError || paymentsError || movementsError)) || studyGroupsError) {
       setReportError('No se pudieron cargar todos los datos para los reportes. Verifica los permisos de acceso e inténtalo nuevamente.');
     } else {
       setReportCycles(cycles || []);
@@ -1681,7 +1681,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (activeModule === 'Reportes' && profile?.activo && ['coordinacion_general', 'finanzas'].includes(profile.rol)) loadReportData();
+    if (activeModule === 'Reportes' && profile?.activo && ['coordinacion_general', 'finanzas', 'consulta'].includes(profile.rol)) loadReportData();
   }, [activeModule, profile]);
 
   const reportCycle = reportCycles.find((cycle) => cycle.id === reportCycleId);
@@ -1814,7 +1814,7 @@ export default function App() {
         Teléfono: person.telefono || '',
       };
     });
-    if (profile?.rol === 'coordinacion_general') {
+    if (profile?.rol === 'coordinacion_general' || profile?.rol === 'consulta') {
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(participantRows), 'Ficha participantes');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(filteredParticipantRows), 'Listado filtrado');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportLocalitySummary), 'Por localidad');
@@ -1833,7 +1833,7 @@ export default function App() {
       { Concepto: 'Gastos', Monto: reportExpenses },
       { Concepto: 'Saldo neto', Monto: reportIncome - reportExpenses },
     ];
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(financeRows), 'Resumen financiero');
+    if (profile?.rol !== 'consulta') XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(financeRows), 'Resumen financiero');
     XLSX.writeFile(workbook, 'Reportes_Escuela_de_la_Verdad_' + (reportCycle?.anio || 'general') + '.xlsx');
   }
 
@@ -2101,7 +2101,7 @@ export default function App() {
           <button className={`sidebar-link ${activeModule === '' ? 'active' : ''}`} type="button" onClick={() => setActiveModule('')}>
             <span className="sidebar-link-number">⌂</span><span>Inicio</span>
           </button>
-          {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+          {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
             <button
               className={`sidebar-link ${activeModule === module.title ? 'active' : ''}`}
               key={module.number}
@@ -2116,9 +2116,9 @@ export default function App() {
       {activeModule === 'Administración de usuarios' && profile?.rol === 'coordinacion_general' ? (
         <AdministracionUsuarios onBack={() => setActiveModule('')} currentUserId={session.user.id} />
       ) : activeModule === 'Grupos de estudio' ? (
-        <GruposEstudio onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} />
+        <GruposEstudio onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
       ) : activeModule === 'Cabañas' ? (
-        <Cabanas onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} />
+        <Cabanas onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
       ) : activeModule === 'Iglesias' ? (
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
@@ -2137,14 +2137,14 @@ export default function App() {
               churches.filter(church => church.nombre.toLowerCase().includes(churchSearch.trim().toLowerCase())).map(church => (
                 <article className="church-row church-management-row" key={church.id}>
                   <div className="church-management-main">
-                    {churchEditId === church.id ? (
+                    {profile?.rol === 'coordinacion_general' && churchEditId === church.id ? (
                       <div className="church-form-row">
                         <input aria-label="Nombre de la iglesia" value={churchEditName} onChange={event=>setChurchEditName(event.target.value)} maxLength={120} />
                         <button className="text-button" type="button" onClick={()=>handleRenameChurch(church)} disabled={savingChurch || !churchEditName.trim()}>Guardar</button>
                         <button className="text-button" type="button" onClick={()=>setChurchEditId('')}>Cancelar</button>
                       </div>
                     ) : (
-                      <div className="church-title-line"><strong>{church.nombre}</strong><button className="text-button" type="button" onClick={()=>{setChurchEditId(church.id);setChurchEditName(church.nombre);}}>Editar nombre</button></div>
+                      <div className="church-title-line"><strong>{church.nombre}</strong>{profile?.rol === 'coordinacion_general' && <button className="text-button" type="button" onClick={()=>{setChurchEditId(church.id);setChurchEditName(church.nombre);}}>Editar nombre</button>}</div>
                     )}
                     <span className="church-participant-count">{church.participantes} inscritos en el ciclo seleccionado</span>
                     <div className="church-responsibles">
@@ -2152,15 +2152,15 @@ export default function App() {
                       {(church.responsables || []).map(person => (
                         <div className="church-responsible-row" key={person.id}>
                           <span>{person.nombre}{person.telefono ? ' · '+person.telefono : ''}</span>
-                          <button className="text-button" type="button" onClick={()=>handleRemoveResponsible(person)} disabled={savingChurch}>Quitar</button>
+                          {profile?.rol === 'coordinacion_general' && <button className="text-button" type="button" onClick={()=>handleRemoveResponsible(person)} disabled={savingChurch}>Quitar</button>}
                         </div>
                       ))}
                       {!church.responsables?.length && <small>Aún no hay responsables registrados.</small>}
-                      <div className="church-responsible-form">
+                      {profile?.rol === 'coordinacion_general' && <div className="church-responsible-form">
                         <input aria-label={'Nombre del responsable de '+church.nombre} placeholder="Nombre del responsable" value={responsibleDrafts[church.id] || ''} onChange={event=>setResponsibleDrafts(current=>({...current,[church.id]:event.target.value}))} />
                         <input aria-label="Teléfono del responsable" placeholder="Teléfono (opcional)" value={responsiblePhoneDrafts[church.id] || ''} onChange={event=>setResponsiblePhoneDrafts(current=>({...current,[church.id]:event.target.value}))} />
                         <button className="primary-button" type="button" onClick={()=>handleAddResponsible(church)} disabled={savingChurch || !(responsibleDrafts[church.id] || '').trim()}>Agregar responsable</button>
-                      </div>
+                      </div>}
                     </div>
                   </div>
                 </article>
@@ -2168,13 +2168,13 @@ export default function App() {
             )}
           </div>
           {churchError && <p className="auth-error" role="alert">{churchError}</p>}
-          <form className="church-form" onSubmit={handleAddChurch}>
+          {profile?.rol === 'coordinacion_general' && <form className="church-form" onSubmit={handleAddChurch}>
             <label htmlFor="church-name">Registrar una iglesia nueva</label>
             <div className="church-form-row">
               <input id="church-name" value={churchName} onChange={(event) => setChurchName(event.target.value)} placeholder="Nombre de la iglesia" maxLength={120} required />
               <button className="primary-button" type="submit" disabled={savingChurch || !churchName.trim()}>{savingChurch ? 'Guardando…' : 'Registrar iglesia'}</button>
             </div>
-          </form>
+          </form>}
         </section>
 
       ) : activeModule === 'Finanzas' ? (
@@ -2313,13 +2313,13 @@ export default function App() {
                 })}
               </section>
             </>
-          )}
+           )}
         </section>
       ) : activeModule === 'Reportes' ? (
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
-          <div className="section-heading"><div><p className="eyebrow">CONSULTAS Y RESÚMENES</p><h2>Reportes</h2><p className="work-intro">Consulta la participación, distribución por localidad y nivel, y el resumen financiero del ciclo.</p></div><span className="module-count">{reportCycle?.anio || 'Ciclo'}</span></div>
-          {profile?.rol === 'coordinacion_general' && reportCycleId && (
+          <div className="section-heading"><div><p className="eyebrow">CONSULTAS Y RESÚMENES</p><h2>Reportes</h2><p className="work-intro">Consulta la participación, distribución por localidad, nivel y grupos del ciclo.</p></div><span className="module-count">{reportCycle?.anio || 'Ciclo'}</span></div>
+          {['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
             <section className="profile-card finance-records report-print-area">
               <p className="eyebrow">LISTADO DE INSCRITOS</p>
               <p className="work-intro">Selecciona uno o varios criterios. El listado y la hoja «Listado filtrado» del Excel mostrarán únicamente las coincidencias.</p>
@@ -2377,7 +2377,7 @@ export default function App() {
           {reportError && <p className="auth-error" role="alert">{reportError}</p>}
           {reportLoading ? <p className="empty-state">Preparando reportes…</p> : !reportCycleId ? <p className="empty-state">Todavía no hay ciclos registrados para consultar.</p> : (
             <>
-              {profile?.rol === 'coordinacion_general' && <>
+              {['coordinacion_general', 'consulta'].includes(profile?.rol) && <>
                 <div className="finance-summary-grid">
                   <article className="finance-summary-card"><span>Participantes activos</span><strong>{reportActiveParticipants.length}</strong></article>
                   <article className="finance-summary-card"><span>Inscripciones del ciclo</span><strong>{reportCycleEnrollments.length}</strong></article>
@@ -2469,7 +2469,7 @@ export default function App() {
                   {reportEnrollmentStatusSummary.length === 0 ? <p className="empty-state">No hay inscripciones para mostrar.</p> : reportEnrollmentStatusSummary.map((item) => <article className="finance-record-row" key={item.estado}><strong>{item.estado}</strong><strong>{item.cantidad}</strong></article>)}
                 </section>
               </>}
-              <section className="profile-card finance-records"><p className="eyebrow">RESUMEN FINANCIERO · {reportCycle?.anio}</p>
+              {profile?.rol !== 'consulta' && <section className="profile-card finance-records"><p className="eyebrow">RESUMEN FINANCIERO · {reportCycle?.anio}</p>
                 <div className="finance-summary-grid">
                   <article className="finance-summary-card"><span>Cuotas asignadas</span><strong>L {reportTotalFees.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
                   <article className="finance-summary-card"><span>Abonos recibidos</span><strong>L {reportTotalPaid.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
@@ -2479,7 +2479,7 @@ export default function App() {
                   <article className="finance-summary-card"><span>Gastos</span><strong>L {reportExpenses.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
                   <article className="finance-summary-card"><span>Saldo neto</span><strong>L {(reportIncome-reportExpenses).toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
                 </div>
-              </section>
+              </section>}
             </>
           )}
         </section>
@@ -2491,7 +2491,7 @@ export default function App() {
             <span className="module-count">{enrollments.length} inscritas</span>
           </div>
 
-          <form className="church-form participant-form" onSubmit={handleBulkAddEnrollments}>
+          {profile?.rol === 'coordinacion_general' && <form className="church-form participant-form" onSubmit={handleBulkAddEnrollments}>
             <p className="eyebrow">INSCRIPCIÓN POR IGLESIA</p>
             <div className="participant-fields enrollment-fields">
               <div className="participant-field">
@@ -2630,10 +2630,10 @@ export default function App() {
                 {savingEnrollment ? 'Guardando…' : 'Confirmar inscripciones'}
               </button>
             </div>
-          </form>
+          </form>}
 
           {enrollmentError && <p className="auth-error" role="alert">{enrollmentError}</p>}
-          {enrollmentCycleId && courseCycleEnrollments.length > 0 && (
+          {profile?.rol === 'coordinacion_general' && enrollmentCycleId && courseCycleEnrollments.length > 0 && (
             <section className="cycle-closure">
               <div className="cycle-closure-heading">
                 <div>
@@ -2732,10 +2732,10 @@ export default function App() {
                 <span className={selectedParticipant.activo ? 'status-active' : 'status-inactive'}>{selectedParticipant.activo ? 'Activo' : 'Inactivo'}</span>
               </div>
               <div className="profile-edit-actions">
-                {!editingParticipant && <button className="primary-button" type="button" onClick={() => { setParticipantError(''); setParticipantBeforeEdit({ ...selectedParticipant }); setEditingParticipant(true); }}>Editar datos</button>}
+                {profile?.rol === 'coordinacion_general' && !editingParticipant && <button className="primary-button" type="button" onClick={() => { setParticipantError(''); setParticipantBeforeEdit({ ...selectedParticipant }); setEditingParticipant(true); }}>Editar datos</button>}
               </div>
               {participantError && <p className="auth-error" role="alert">{participantError}</p>}
-              {editingParticipant && (
+              {profile?.rol === 'coordinacion_general' && editingParticipant && (
                 <form className="church-form participant-form profile-edit-form" onSubmit={handleSaveParticipantChanges}>
                   <p className="eyebrow">EDITAR INFORMACIÓN DEL PARTICIPANTE</p>
                   <div className="participant-fields">
@@ -2867,7 +2867,7 @@ export default function App() {
             </div>
           ) : (
             <>
-              <section className="church-form participant-form participant-import">
+              {profile?.rol === 'coordinacion_general' && <section className="church-form participant-form participant-import">
                 <p className="eyebrow">IMPORTACIÓN DESDE EXCEL</p>
                 <h3>Cargar participantes por iglesia</h3>
                 <p className="work-intro">Selecciona la iglesia y carga su archivo .xlsx o .xls. Revisaremos los datos antes de guardar.</p>
@@ -2914,9 +2914,9 @@ export default function App() {
                     </div>
                   </div>
                 )}
-              </section>
+              </section>}
 
-              <form className="church-form participant-form" onSubmit={handleAddParticipant}>
+              {profile?.rol === 'coordinacion_general' && <form className="church-form participant-form" onSubmit={handleAddParticipant}>
                 <label htmlFor="participant-name">Agregar participante</label>
                 <div className="participant-fields">
                   <div className="participant-field">
@@ -3025,7 +3025,7 @@ export default function App() {
                 <div className="participant-submit">
                   <button className="primary-button" type="submit" disabled={savingParticipant || !participantName.trim() || !participantSex || !participantType || (hasDuplicateParticipant && !confirmDuplicate)}>{savingParticipant ? 'Guardando…' : 'Agregar participante'}</button>
                 </div>
-              </form>
+              </form>}
 
               {participantError && <p className="auth-error" role="alert">{participantError}</p>}
               <div className="participant-list">
@@ -3043,7 +3043,7 @@ export default function App() {
                       </div>
                       <div className="participant-actions">
                         <button className="text-button" type="button" onClick={() => setSelectedParticipant(participant)}>Ver ficha</button>
-                        <button className="text-button" type="button" onClick={() => handleToggleParticipant(participant)}>{participant.activo ? 'Desactivar' : 'Activar'}</button>
+                        {profile?.rol === 'coordinacion_general' && <button className="text-button" type="button" onClick={() => handleToggleParticipant(participant)}>{participant.activo ? 'Desactivar' : 'Activar'}</button>}
                       </div>
                     </article>
                   ))
@@ -3073,8 +3073,8 @@ export default function App() {
               <span className="module-count">08 módulos</span>
             </div>
             <div className="module-grid">
-              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
-                <button className="module-card module-card-button" key={module.number} type="button" onClick={() => (['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios'].includes(module.title) && profile?.rol === 'coordinacion_general') || ['Finanzas', 'Reportes'].includes(module.title) ? setActiveModule(module.title) : null}>
+              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+                <button className="module-card module-card-button" key={module.number} type="button" onClick={() => setActiveModule(module.title)}>
                   <span className="module-number">{module.number}</span>
                   <h3>{module.title}</h3>
                   <p>{module.description}</p>
