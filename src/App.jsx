@@ -2479,10 +2479,10 @@ export default function App() {
                   <article className="finance-summary-card"><span>Gastos</span><strong>L {reportExpenses.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
                   <article className="finance-summary-card"><span>Saldo neto</span><strong>L {(reportIncome-reportExpenses).toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
                 </div>
-              </section>
+              </section>}
             </>
           )}
-        </section>}
+        </section>
       ) : activeModule === 'Inscripciones' ? (
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
