@@ -789,3 +789,21 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
   .user-actions { justify-content: flex-start; }
   .user-actions label { flex: 1 1 100%; min-width: 0; }
 }
+
+
+/* Directorio de iglesias y contactos */
+.church-search-label { display: block; margin: 18px 0 10px; color: #435e52; font-size: 12px; font-weight: 700; }
+.church-management-row { display: block; }
+.church-management-main { display: grid !important; align-items: start !important; gap: 10px !important; width: 100%; }
+.church-title-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.church-participant-count { color: #687a72; font-size: 12px; }
+.church-responsibles { display: grid; gap: 8px; padding: 12px; border-radius: 9px; background: #f7f9f6; }
+.church-responsibles > strong { color: #435e52; font-size: 12px; }
+.church-responsible-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #344d43; font-size: 12px; }
+.church-responsibles small { color: #7b8982; font-size: 11px; }
+.church-responsible-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 4px; }
+.church-responsible-form input, .church-form-row input { min-width: 0; min-height: 40px; padding: 0 11px; border: 1px solid #dce5dc; border-radius: 8px; background: #fff; color: #203b35; font: inherit; font-size: 12px; }
+@media (max-width: 700px) {
+  .church-responsible-form { grid-template-columns: 1fr; }
+  .church-title-line { align-items: flex-start; }
+}
