@@ -908,7 +908,7 @@ export default function App() {
     if (activeModule === 'Iglesias' && profile?.rol === 'coordinacion_general' && profile.activo) {
       loadChurches();
     }
-  }, [activeModule, profile]);
+  }, [activeModule, profile, globalCycleId]);
 
   async function loadParticipants() {
     setParticipantsLoading(true);
