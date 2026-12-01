@@ -690,6 +690,11 @@ export default function App() {
   const [churchesLoading, setChurchesLoading] = useState(false);
   const [churchError, setChurchError] = useState('');
   const [churchName, setChurchName] = useState('');
+  const [churchSearch, setChurchSearch] = useState('');
+  const [churchEditId, setChurchEditId] = useState('');
+  const [churchEditName, setChurchEditName] = useState('');
+  const [responsibleDrafts, setResponsibleDrafts] = useState({});
+  const [responsiblePhoneDrafts, setResponsiblePhoneDrafts] = useState({});
   const [savingChurch, setSavingChurch] = useState(false);
   const [participants, setParticipants] = useState([]);
   const [selectedParticipant, setSelectedParticipant] = useState(null);
@@ -871,16 +876,30 @@ export default function App() {
   async function loadChurches() {
     setChurchesLoading(true);
     setChurchError('');
-    const { data, error: queryError } = await supabase
-      .from('iglesias')
-      .select('id, nombre, activa, created_at')
-      .order('nombre', { ascending: true });
+    const [churchResult, responsibleResult, enrollmentResult, participantResult] = await Promise.all([
+      supabase.from('iglesias').select('id, nombre, created_at').order('nombre', { ascending: true }),
+      supabase.from('responsables_iglesia').select('id, iglesia_id, nombre, telefono').order('nombre'),
+      globalCycleId
+        ? supabase.from('inscripciones').select('participante_id').eq('ciclo_id', globalCycleId)
+        : Promise.resolve({ data: [], error: null }),
+      supabase.from('participantes').select('id, iglesia_id'),
+    ]);
 
-    if (queryError) {
-      setChurchError('No se pudieron consultar las iglesias. Revisa la conexión y los permisos de acceso.');
+    if (churchResult.error || responsibleResult.error || enrollmentResult.error || participantResult.error) {
+      setChurchError('No se pudieron consultar las iglesias y sus datos. Revisa la conexión y los permisos de acceso.');
       setChurches([]);
     } else {
-      setChurches(data ?? []);
+      const counts = new Map();
+      const churchByParticipant = new Map((participantResult.data || []).map(person => [person.id, person.iglesia_id]));
+      (enrollmentResult.data || []).forEach(enrollment => {
+        const churchId = churchByParticipant.get(enrollment.participante_id);
+        if (churchId) counts.set(churchId, (counts.get(churchId) || 0) + 1);
+      });
+      setChurches((churchResult.data || []).map(church => ({
+        ...church,
+        responsables: (responsibleResult.data || []).filter(person => person.iglesia_id === church.id),
+        participantes: counts.get(church.id) || 0,
+      })));
     }
     setChurchesLoading(false);
   }
@@ -1500,18 +1519,47 @@ export default function App() {
     setSavingChurch(false);
   }
 
-  async function handleToggleChurch(church) {
+  async function handleAddResponsible(church) {
+    const name = (responsibleDrafts[church.id] || '').trim();
+    const phone = (responsiblePhoneDrafts[church.id] || '').trim();
+    if (!name) return;
+    setSavingChurch(true);
     setChurchError('');
-    const { error: updateError } = await supabase
-      .from('iglesias')
-      .update({ activa: !church.activa })
-      .eq('id', church.id);
-
-    if (updateError) {
-      setChurchError('No se pudo actualizar el estado de la iglesia.');
-    } else {
+    const { error: insertError } = await supabase.from('responsables_iglesia').insert({
+      iglesia_id: church.id, nombre: name, telefono: phone || null,
+    });
+    if (insertError) setChurchError('No se pudo guardar el responsable. Verifica los datos e inténtalo de nuevo.');
+    else {
+      setResponsibleDrafts(current => ({ ...current, [church.id]: '' }));
+      setResponsiblePhoneDrafts(current => ({ ...current, [church.id]: '' }));
       await loadChurches();
     }
+    setSavingChurch(false);
+  }
+
+  async function handleRemoveResponsible(responsible) {
+    if (!window.confirm('¿Quitar a este responsable de la iglesia?')) return;
+    setSavingChurch(true);
+    setChurchError('');
+    const { error: deleteError } = await supabase.from('responsables_iglesia').delete().eq('id', responsible.id);
+    if (deleteError) setChurchError('No se pudo quitar el responsable.');
+    else await loadChurches();
+    setSavingChurch(false);
+  }
+
+  async function handleRenameChurch(church) {
+    const name = churchEditName.trim();
+    if (!name) return;
+    setSavingChurch(true);
+    setChurchError('');
+    const { error: updateError } = await supabase.from('iglesias').update({ nombre: name }).eq('id', church.id);
+    if (updateError) setChurchError(updateError.code === '23505' ? 'Ya existe una iglesia con ese nombre.' : 'No se pudo actualizar el nombre de la iglesia.');
+    else {
+      setChurchEditId('');
+      setChurchEditName('');
+      await loadChurches();
+    }
+    setSavingChurch(false);
   }
 
 
@@ -2056,28 +2104,56 @@ export default function App() {
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
           <div className="section-heading">
-            <div><p className="eyebrow">REGISTRO GENERAL</p><h2>Iglesias</h2><p className="work-intro">Administra las iglesias que participan en la Escuela de la Verdad.</p></div>
+            <div><p className="eyebrow">CATÁLOGO GENERAL</p><h2>Iglesias</h2><p className="work-intro">Consulta los inscritos por ciclo y administra los responsables de cada iglesia.</p></div>
             <span className="module-count">{churches.length} registradas</span>
           </div>
 
+          <label className="church-search-label">Buscar iglesia
+            <input className="visitor-search" value={churchSearch} onChange={event => setChurchSearch(event.target.value)} placeholder="Escribe el nombre de una iglesia…" />
+          </label>
           <div className="church-list">
-            {churchesLoading ? <p className="empty-state">Cargando iglesias…</p> : churches.length === 0 ? (
-              <div className="empty-state"><strong>Aún no hay iglesias registradas.</strong><span>Cuando agregues una, aparecerá en esta lista.</span></div>
+            {churchesLoading ? <p className="empty-state">Cargando iglesias…</p> : churches.filter(church => church.nombre.toLowerCase().includes(churchSearch.trim().toLowerCase())).length === 0 ? (
+              <div className="empty-state"><strong>{churches.length ? 'No se encontraron iglesias.' : 'Aún no hay iglesias registradas.'}</strong></div>
             ) : (
-              churches.map((church) => (
-                <article className="church-row" key={church.id}>
-                  <div><strong>{church.nombre}</strong></div>
-                  <button className="text-button" type="button" onClick={() => handleToggleChurch(church)}>{church.activa ? 'Desactivar' : 'Activar'}</button>
+              churches.filter(church => church.nombre.toLowerCase().includes(churchSearch.trim().toLowerCase())).map(church => (
+                <article className="church-row church-management-row" key={church.id}>
+                  <div className="church-management-main">
+                    {churchEditId === church.id ? (
+                      <div className="church-form-row">
+                        <input aria-label="Nombre de la iglesia" value={churchEditName} onChange={event=>setChurchEditName(event.target.value)} maxLength={120} />
+                        <button className="text-button" type="button" onClick={()=>handleRenameChurch(church)} disabled={savingChurch || !churchEditName.trim()}>Guardar</button>
+                        <button className="text-button" type="button" onClick={()=>setChurchEditId('')}>Cancelar</button>
+                      </div>
+                    ) : (
+                      <div className="church-title-line"><strong>{church.nombre}</strong><button className="text-button" type="button" onClick={()=>{setChurchEditId(church.id);setChurchEditName(church.nombre);}}>Editar nombre</button></div>
+                    )}
+                    <span className="church-participant-count">{church.participantes} inscritos en el ciclo seleccionado</span>
+                    <div className="church-responsibles">
+                      <strong>Responsables</strong>
+                      {(church.responsables || []).map(person => (
+                        <div className="church-responsible-row" key={person.id}>
+                          <span>{person.nombre}{person.telefono ? ' · '+person.telefono : ''}</span>
+                          <button className="text-button" type="button" onClick={()=>handleRemoveResponsible(person)} disabled={savingChurch}>Quitar</button>
+                        </div>
+                      ))}
+                      {!church.responsables?.length && <small>Aún no hay responsables registrados.</small>}
+                      <div className="church-responsible-form">
+                        <input aria-label={'Nombre del responsable de '+church.nombre} placeholder="Nombre del responsable" value={responsibleDrafts[church.id] || ''} onChange={event=>setResponsibleDrafts(current=>({...current,[church.id]:event.target.value}))} />
+                        <input aria-label="Teléfono del responsable" placeholder="Teléfono (opcional)" value={responsiblePhoneDrafts[church.id] || ''} onChange={event=>setResponsiblePhoneDrafts(current=>({...current,[church.id]:event.target.value}))} />
+                        <button className="primary-button" type="button" onClick={()=>handleAddResponsible(church)} disabled={savingChurch || !(responsibleDrafts[church.id] || '').trim()}>Agregar responsable</button>
+                      </div>
+                    </div>
+                  </div>
                 </article>
               ))
             )}
           </div>
           {churchError && <p className="auth-error" role="alert">{churchError}</p>}
           <form className="church-form" onSubmit={handleAddChurch}>
-            <label htmlFor="church-name">Agregar iglesia</label>
+            <label htmlFor="church-name">Registrar una iglesia nueva</label>
             <div className="church-form-row">
               <input id="church-name" value={churchName} onChange={(event) => setChurchName(event.target.value)} placeholder="Nombre de la iglesia" maxLength={120} required />
-              <button className="primary-button" type="submit" disabled={savingChurch || !churchName.trim()}>{savingChurch ? 'Guardando…' : 'Agregar iglesia'}</button>
+              <button className="primary-button" type="submit" disabled={savingChurch || !churchName.trim()}>{savingChurch ? 'Guardando…' : 'Registrar iglesia'}</button>
             </div>
           </form>
         </section>
