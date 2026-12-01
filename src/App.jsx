@@ -504,11 +504,30 @@ function VisitorDemo() {
 function getSharedTemporaryPassword() {
   const key = 'ev_shared_temporary_password';
   let value = window.sessionStorage.getItem(key);
-  if (!value) {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  const isValid = candidate =>
+    typeof candidate === 'string' &&
+    candidate.length >= 10 &&
+    /[A-Za-z]/.test(candidate) &&
+    /[0-9]/.test(candidate);
+
+  // Regenerate old session passwords that may lack a required digit or letter.
+  if (!isValid(value)) {
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    const digits = '23456789';
+    const alphabet = letters + digits + '!@#$%';
     const bytes = new Uint8Array(18);
     window.crypto.getRandomValues(bytes);
-    value = Array.from(bytes, byte => alphabet[byte % alphabet.length]).join('');
+    const chars = [
+      letters[bytes[0] % letters.length],
+      digits[bytes[1] % digits.length],
+      ...Array.from(bytes.slice(2), byte => alphabet[byte % alphabet.length]),
+    ];
+    // Shuffle so the required letter and digit are not fixed at the start.
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = bytes[i] % (i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    value = chars.join('');
     window.sessionStorage.setItem(key, value);
   }
   return value;
