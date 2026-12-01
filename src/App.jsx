@@ -2318,7 +2318,7 @@ export default function App() {
       ) : activeModule === 'Reportes' ? (
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
-          <div className="section-heading"><div><p className="eyebrow">CONSULTAS Y RESÚMENES</p><h2>Reportes</h2><p className="work-intro">Consulta la participación, distribución por localidad y nivel, y el resumen financiero del ciclo.</p></div><span className="module-count">{reportCycle?.anio || 'Ciclo'}</span></div>
+          <div className="section-heading"><div><p className="eyebrow">CONSULTAS Y RESÚMENES</p><h2>Reportes</h2><p className="work-intro">Consulta la participación, distribución por localidad, nivel y grupos del ciclo.</p></div><span className="module-count">{reportCycle?.anio || 'Ciclo'}</span></div>
           {['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
             <section className="profile-card finance-records report-print-area">
               <p className="eyebrow">LISTADO DE INSCRITOS</p>
@@ -3073,7 +3073,7 @@ export default function App() {
               <span className="module-count">08 módulos</span>
             </div>
             <div className="module-grid">
-              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
                 <button className="module-card module-card-button" key={module.number} type="button" onClick={() => setActiveModule(module.title)}>
                   <span className="module-number">{module.number}</span>
                   <h3>{module.title}</h3>
