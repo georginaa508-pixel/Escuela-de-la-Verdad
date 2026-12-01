@@ -2311,7 +2311,7 @@ export default function App() {
                   const balance = Number(fee.monto_final || 0) - paid;
                   return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota: L {Number(fee.monto_final).toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span></div><strong>{balance <= 0 ? 'Cancelada' : paid > 0 ? `Saldo L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : `Pendiente L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`}</strong></article>;
                 })}
-              </section>}
+              </section>
             </>
            )}
         </section>
@@ -2482,7 +2482,7 @@ export default function App() {
               </section>
             </>
           )}
-        </section>
+        </section>}
       ) : activeModule === 'Inscripciones' ? (
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
