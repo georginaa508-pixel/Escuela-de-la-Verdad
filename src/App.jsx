@@ -721,6 +721,10 @@ export default function App() {
   const [participantBeforeEdit, setParticipantBeforeEdit] = useState(null);
   const [savingParticipantChanges, setSavingParticipantChanges] = useState(false);
   const [participantsLoading, setParticipantsLoading] = useState(false);
+  const [participantSearch, setParticipantSearch] = useState('');
+  const [participantLocalityFilter, setParticipantLocalityFilter] = useState('');
+  const [participantLevelFilter, setParticipantLevelFilter] = useState('');
+  const [participantSexFilter, setParticipantSexFilter] = useState('');
   const [participantError, setParticipantError] = useState('');
   const [participantName, setParticipantName] = useState('');
   const [participantChurch, setParticipantChurch] = useState('');
@@ -3049,11 +3053,47 @@ export default function App() {
               </form>}
 
               {participantError && <p className="auth-error" role="alert">{participantError}</p>}
+              <div className="finance-toolbar participant-filters">
+                <label htmlFor="participant-search">Buscar</label>
+                <input id="participant-search" type="search" value={participantSearch} onChange={(event) => setParticipantSearch(event.target.value)} placeholder="Nombre o apellido" />
+                <label htmlFor="participant-locality-filter">Localidad</label>
+                <select id="participant-locality-filter" value={participantLocalityFilter} onChange={(event) => setParticipantLocalityFilter(event.target.value)}>
+                  <option value="">Todas</option>
+                  {[...new Set(participants.map((person) => person.iglesia).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')).map((locality) => <option key={locality} value={locality}>{locality}</option>)}
+                </select>
+                <label htmlFor="participant-level-filter">Nivel</label>
+                <select id="participant-level-filter" value={participantLevelFilter} onChange={(event) => setParticipantLevelFilter(event.target.value)}>
+                  <option value="">Todos</option>
+                  {[...new Map(participants.filter((person) => person.nivel_numero != null).map((person) => [person.nivel_numero, person.nivel_nombre])).entries()].sort((a, b) => Number(a[0]) - Number(b[0])).map(([number, name]) => <option key={number} value={String(number)}>N{number}{name ? ` · ${name}` : ''}</option>)}
+                </select>
+                <label htmlFor="participant-sex-filter">Sexo</label>
+                <select id="participant-sex-filter" value={participantSexFilter} onChange={(event) => setParticipantSexFilter(event.target.value)}>
+                  <option value="">Todos</option><option value="F">Hermana</option><option value="M">Hermano</option>
+                </select>
+                <button className="text-button" type="button" onClick={() => { setParticipantSearch(''); setParticipantLocalityFilter(''); setParticipantLevelFilter(''); setParticipantSexFilter(''); }} disabled={!participantSearch && !participantLocalityFilter && !participantLevelFilter && !participantSexFilter}>Limpiar filtros</button>
+              </div>
+              {(() => {
+                const filteredParticipants = participants.filter((person) => {
+                  const search = participantSearch.trim().toLocaleLowerCase('es');
+                  const matchesName = !search || (person.nombre_completo || '').toLocaleLowerCase('es').includes(search);
+                  const matchesLocality = !participantLocalityFilter || person.iglesia === participantLocalityFilter;
+                  const matchesLevel = !participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter;
+                  const matchesSex = !participantSexFilter || person.sexo === participantSexFilter;
+                  return matchesName && matchesLocality && matchesLevel && matchesSex;
+                });
+                return <p className="field-hint" aria-live="polite">{filteredParticipants.length} de {participants.length} participantes</p>;
+              })()}
               <div className="participant-list">
                 {participantsLoading ? <p className="empty-state">Cargando participantes…</p> : participants.length === 0 ? (
                   <div className="empty-state"><strong>Aún no hay participantes registrados.</strong><span>Cuando agregues uno, aparecerá en esta lista.</span></div>
                 ) : (
-                  participants.map((participant) => (
+                  participants.filter((person) => {
+                    const search = participantSearch.trim().toLocaleLowerCase('es');
+                    return (!search || (person.nombre_completo || '').toLocaleLowerCase('es').includes(search))
+                      && (!participantLocalityFilter || person.iglesia === participantLocalityFilter)
+                      && (!participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter)
+                      && (!participantSexFilter || person.sexo === participantSexFilter);
+                  }).map((participant) => (
                     <article className="participant-row" key={participant.id}>
                       <div className="participant-info">
                         <strong>{participant.nombre_completo}</strong>
@@ -3069,6 +3109,13 @@ export default function App() {
                     </article>
                   ))
                 )}
+                {!participantsLoading && participants.length > 0 && !participants.some((person) => {
+                  const search = participantSearch.trim().toLocaleLowerCase('es');
+                  return (!search || (person.nombre_completo || '').toLocaleLowerCase('es').includes(search))
+                    && (!participantLocalityFilter || person.iglesia === participantLocalityFilter)
+                    && (!participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter)
+                    && (!participantSexFilter || person.sexo === participantSexFilter);
+                }) && <p className="empty-state">No hay participantes que coincidan con estos filtros.</p>}
               </div>
             </>
           )}
