@@ -725,6 +725,7 @@ export default function App() {
   const [participantLocalityFilter, setParticipantLocalityFilter] = useState('');
   const [participantLevelFilter, setParticipantLevelFilter] = useState('');
   const [participantSexFilter, setParticipantSexFilter] = useState('');
+  const [participantTypeFilter, setParticipantTypeFilter] = useState('');
   const [participantError, setParticipantError] = useState('');
   const [participantName, setParticipantName] = useState('');
   const [participantChurch, setParticipantChurch] = useState('');
@@ -3070,7 +3071,16 @@ export default function App() {
                 <select id="participant-sex-filter" value={participantSexFilter} onChange={(event) => setParticipantSexFilter(event.target.value)}>
                   <option value="">Todos</option><option value="F">Hermana</option><option value="M">Hermano</option>
                 </select>
-                <button className="text-button" type="button" onClick={() => { setParticipantSearch(''); setParticipantLocalityFilter(''); setParticipantLevelFilter(''); setParticipantSexFilter(''); }} disabled={!participantSearch && !participantLocalityFilter && !participantLevelFilter && !participantSexFilter}>Limpiar filtros</button>
+                <label htmlFor="participant-type-filter">Asiste como</label>
+                <select id="participant-type-filter" value={participantTypeFilter} onChange={(event) => setParticipantTypeFilter(event.target.value)}>
+                  <option value="">Todos</option>
+                  <option value="joven">Joven</option>
+                  <option value="servidor">Servidor</option>
+                  <option value="entrenante">Entrenante</option>
+                  <option value="mensajero">Mensajero</option>
+                  <option value="cocina">Cocina</option>
+                </select>
+                <button className="text-button" type="button" onClick={() => { setParticipantSearch(''); setParticipantLocalityFilter(''); setParticipantLevelFilter(''); setParticipantSexFilter(''); setParticipantTypeFilter(''); }} disabled={!participantSearch && !participantLocalityFilter && !participantLevelFilter && !participantSexFilter && !participantTypeFilter}>Limpiar filtros</button>
               </div>
               {(() => {
                 const filteredParticipants = participants.filter((person) => {
@@ -3079,7 +3089,8 @@ export default function App() {
                   const matchesLocality = !participantLocalityFilter || person.iglesia === participantLocalityFilter;
                   const matchesLevel = !participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter;
                   const matchesSex = !participantSexFilter || person.sexo === participantSexFilter;
-                  return matchesName && matchesLocality && matchesLevel && matchesSex;
+                  const matchesType = !participantTypeFilter || person.tipo_participante === participantTypeFilter;
+                  return matchesName && matchesLocality && matchesLevel && matchesSex && matchesType;
                 });
                 return <p className="field-hint" aria-live="polite">{filteredParticipants.length} de {participants.length} participantes</p>;
               })()}
@@ -3092,7 +3103,8 @@ export default function App() {
                     return (!search || (person.nombre_completo || '').toLocaleLowerCase('es').includes(search))
                       && (!participantLocalityFilter || person.iglesia === participantLocalityFilter)
                       && (!participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter)
-                      && (!participantSexFilter || person.sexo === participantSexFilter);
+                      && (!participantSexFilter || person.sexo === participantSexFilter)
+                      && (!participantTypeFilter || person.tipo_participante === participantTypeFilter);
                   }).map((participant) => (
                     <article className="participant-row" key={participant.id}>
                       <div className="participant-info">
