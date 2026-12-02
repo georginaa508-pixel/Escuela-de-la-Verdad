@@ -936,6 +936,7 @@ export default function App() {
       { data: participantData, error: participantQueryError },
       { data: churchData, error: churchQueryError },
       { data: cycleEnrollmentData, error: cycleEnrollmentError },
+      { data: levelData, error: levelQueryError },
     ] = await Promise.all([
       supabase.from('participantes')
         .select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at')
@@ -944,20 +945,29 @@ export default function App() {
         .select('id, nombre, activa')
         .order('nombre', { ascending: true }),
       globalCycleId
-        ? supabase.from('inscripciones').select('participante_id').eq('ciclo_id', globalCycleId)
+        ? supabase.from('inscripciones').select('participante_id, nivel_id').eq('ciclo_id', globalCycleId)
         : Promise.resolve({ data: [], error: null }),
+      supabase.from('niveles').select('id, numero, nombre').order('numero', { ascending: true }),
     ]);
 
-    if (participantQueryError || churchQueryError || cycleEnrollmentError) {
+    if (participantQueryError || churchQueryError || cycleEnrollmentError || levelQueryError) {
       setParticipantError('No se pudieron consultar los participantes o las iglesias. Revisa la conexión y los permisos de acceso.');
       setParticipants([]);
       if (!churchQueryError) setChurches(churchData ?? []);
     } else {
-      const cycleParticipantIds = new Set((cycleEnrollmentData ?? []).map((item) => item.participante_id));
-      setParticipants((participantData ?? []).filter((participant) => cycleParticipantIds.has(participant.id)).map((participant) => ({
-        ...participant,
-        iglesia: (churchData ?? []).find((church) => church.id === participant.iglesia_id)?.nombre ?? '',
-      })));
+      const cycleEnrollmentsByParticipant = new Map((cycleEnrollmentData ?? []).map((item) => [item.participante_id, item]));
+      const levelsById = new Map((levelData ?? []).map((level) => [level.id, level]));
+      const cycleParticipantIds = new Set(cycleEnrollmentsByParticipant.keys());
+      setParticipants((participantData ?? []).filter((participant) => cycleParticipantIds.has(participant.id)).map((participant) => {
+        const enrollment = cycleEnrollmentsByParticipant.get(participant.id);
+        const level = enrollment?.nivel_id ? levelsById.get(enrollment.nivel_id) : null;
+        return {
+          ...participant,
+          iglesia: (churchData ?? []).find((church) => church.id === participant.iglesia_id)?.nombre ?? '',
+          nivel_numero: level?.numero ?? null,
+          nivel_nombre: level?.nombre ?? '',
+        };
+      }));
       setChurches((churchData ?? []).filter((church) => church.activa));
     }
     setParticipantsLoading(false);
@@ -2738,7 +2748,7 @@ export default function App() {
                 <div>
                   <p className="eyebrow">EXPEDIENTE INDIVIDUAL</p>
                   <h3>{selectedParticipant.nombre_completo}</h3>
-                  <p className="profile-code">{selectedParticipant.codigo || 'Código pendiente'} · {selectedParticipant.iglesia || 'Sin iglesia asignada'}</p>
+                  <p className="profile-code">{selectedParticipant.codigo || 'Código pendiente'} · {selectedParticipant.iglesia || 'Sin iglesia asignada'}{selectedParticipant.nivel_numero ? ` · N${selectedParticipant.nivel_numero}` : ''}</p>
                 </div>
                 <span className={selectedParticipant.activo ? 'status-active' : 'status-inactive'}>{selectedParticipant.activo ? 'Activo' : 'Inactivo'}</span>
               </div>
