@@ -935,6 +935,7 @@ export default function App() {
     const [
       { data: participantData, error: participantQueryError },
       { data: churchData, error: churchQueryError },
+      { data: cycleEnrollmentData, error: cycleEnrollmentError },
     ] = await Promise.all([
       supabase.from('participantes')
         .select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at')
@@ -942,14 +943,18 @@ export default function App() {
       supabase.from('iglesias')
         .select('id, nombre, activa')
         .order('nombre', { ascending: true }),
+      globalCycleId
+        ? supabase.from('inscripciones').select('participante_id').eq('ciclo_id', globalCycleId)
+        : Promise.resolve({ data: [], error: null }),
     ]);
 
-    if (participantQueryError || churchQueryError) {
+    if (participantQueryError || churchQueryError || cycleEnrollmentError) {
       setParticipantError('No se pudieron consultar los participantes o las iglesias. Revisa la conexión y los permisos de acceso.');
       setParticipants([]);
       if (!churchQueryError) setChurches(churchData ?? []);
     } else {
-      setParticipants((participantData ?? []).map((participant) => ({
+      const cycleParticipantIds = new Set((cycleEnrollmentData ?? []).map((item) => item.participante_id));
+      setParticipants((participantData ?? []).filter((participant) => cycleParticipantIds.has(participant.id)).map((participant) => ({
         ...participant,
         iglesia: (churchData ?? []).find((church) => church.id === participant.iglesia_id)?.nombre ?? '',
       })));
@@ -962,7 +967,13 @@ export default function App() {
     if (activeModule === 'Participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && profile.activo) {
       loadParticipants();
     }
-  }, [activeModule, profile]);
+  }, [activeModule, profile, globalCycleId]);
+
+  useEffect(() => {
+    setSelectedParticipant(null);
+    setEditingParticipant(false);
+    setParticipantBeforeEdit(null);
+  }, [globalCycleId]);
 
   async function loadEnrollments() {
     setEnrollmentsLoading(true);
@@ -1030,7 +1041,7 @@ export default function App() {
     if (activeModule === 'Inscripciones' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && profile.activo) {
       loadEnrollments();
     }
-  }, [activeModule, profile]);
+  }, [activeModule, profile, globalCycleId]);
 
   function getPreviousEnrollment(participantId, cycleId) {
     const selectedCycle = enrollmentCycles.find((cycle) => cycle.id === cycleId);
@@ -1636,7 +1647,7 @@ export default function App() {
       && ['coordinacion_general', 'finanzas'].includes(profile.rol)) {
       loadFinanceData();
     }
-  }, [activeModule, profile]);
+  }, [activeModule, profile, globalCycleId]);
 
 
   async function loadReportData() {
@@ -1682,13 +1693,13 @@ export default function App() {
 
   useEffect(() => {
     if (activeModule === 'Reportes' && profile?.activo && ['coordinacion_general', 'finanzas', 'consulta'].includes(profile.rol)) loadReportData();
-  }, [activeModule, profile]);
+  }, [activeModule, profile, globalCycleId]);
 
   const reportCycle = reportCycles.find((cycle) => cycle.id === reportCycleId);
   const reportCycleStudyGroups = reportStudyGroups.filter((group) => group.ciclo_id === reportCycleId).sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
   const reportCycleEnrollments = reportEnrollments.filter((item) => item.ciclo_id === reportCycleId);
   const reportEnrollmentByParticipant = new Map(reportCycleEnrollments.map((item) => [item.participante_id, item]));
-  const reportActiveParticipants = reportParticipants.filter((item) => item.activo !== false);
+  const reportActiveParticipants = reportParticipants.filter((item) => item.activo !== false && reportEnrollmentByParticipant.has(item.id));
   const reportFilteredParticipants = reportActiveParticipants
     .filter((person) => {
       const enrollment = reportEnrollmentByParticipant.get(person.id);
@@ -1777,7 +1788,7 @@ export default function App() {
 
   function exportReports() {
     const workbook = XLSX.utils.book_new();
-    const participantRows = reportParticipants.map((person) => {
+    const participantRows = reportActiveParticipants.map((person) => {
       const enrollment = reportEnrollmentByParticipant.get(person.id);
       return {
         Código: person.codigo || '',
@@ -2488,7 +2499,7 @@ export default function App() {
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
           <div className="section-heading">
             <div><p className="eyebrow">REGISTRO ANUAL</p><h2>Inscripciones</h2><p className="work-intro">Registra a cada participante en el ciclo y el sistema asignará su nivel según su historial.</p></div>
-            <span className="module-count">{enrollments.length} inscritas</span>
+            <span className="module-count">{enrollments.filter((item) => item.ciclo_id === enrollmentCycleId).length} inscritas</span>
           </div>
 
           {profile?.rol === 'coordinacion_general' && <form className="church-form participant-form" onSubmit={handleBulkAddEnrollments}>
@@ -2700,7 +2711,7 @@ export default function App() {
             {enrollmentsLoading ? <p className="empty-state">Cargando inscripciones…</p> : enrollments.length === 0 ? (
               <div className="empty-state"><strong>Aún no hay inscripciones registradas.</strong><span>Cuando registres una, aparecerá aquí.</span></div>
             ) : (
-              enrollments.map((enrollment) => (
+              enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId).map((enrollment) => (
                 <article className="enrollment-row" key={enrollment.id}>
                   <div className="enrollment-main">
                     <strong>{enrollment.participante}</strong>
@@ -2716,8 +2727,8 @@ export default function App() {
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
           <div className="section-heading">
-            <div><p className="eyebrow">REGISTRO GENERAL</p><h2>Participantes</h2><p className="work-intro">Registra a cada joven o servidor una sola vez y vincúlalo con su iglesia. Este expediente es general; las inscripciones se consultan por ciclo.</p></div>
-            <span className="module-count">{participants.length} registrados</span>
+            <div><p className="eyebrow">PARTICIPANTES DEL CICLO</p><h2>Participantes</h2><p className="work-intro">Aquí se muestran únicamente las personas inscritas en el ciclo seleccionado. El expediente personal se conserva para reutilizarlo en ciclos posteriores.</p></div>
+            <span className="module-count">{participants.length} inscritos</span>
           </div>
 
           {selectedParticipant ? (
