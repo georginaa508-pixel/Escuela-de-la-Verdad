@@ -688,6 +688,11 @@ export default function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showFirstPassword, setShowFirstPassword] = useState(false);
+  const [showConfirmFirstPassword, setShowConfirmFirstPassword] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [resetEmailSending, setResetEmailSending] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [profile, setProfile] = useState(null);
@@ -828,7 +833,8 @@ export default function App() {
       setCheckingSession(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true);
       setSession(nextSession);
       setCheckingSession(false);
     });
@@ -1997,6 +2003,25 @@ export default function App() {
     setSubmitting(false);
   }
 
+  async function handlePasswordRecovery() {
+    setError('');
+    setResetEmailSent(false);
+    if (!email.trim()) {
+      setError('Escribe primero tu correo electrónico para enviarte el enlace de recuperación.');
+      return;
+    }
+    setResetEmailSending(true);
+    const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/`,
+    });
+    if (recoveryError) {
+      setError('No se pudo enviar el correo de recuperación. Comprueba el correo e inténtalo de nuevo.');
+    } else {
+      setResetEmailSent(true);
+    }
+    setResetEmailSending(false);
+  }
+
   async function handleFirstPasswordChange(event) {
     event.preventDefault();
     setFirstPasswordError('');
@@ -2009,17 +2034,27 @@ export default function App() {
       return;
     }
     setSavingFirstPassword(true);
-    const { data, error: changeError } = await supabase.functions.invoke('administrar-usuarios', {
-      body: { action: 'change_password', password: firstPassword },
-    });
-    if (changeError || data?.error) {
-      setFirstPasswordError(data?.error || 'No se pudo cambiar la contraseña. Inténtalo de nuevo.');
+    let changeError = null;
+    let changeMessage = null;
+    if (recoveryMode) {
+      const { error } = await supabase.auth.updateUser({ password: firstPassword });
+      changeError = error;
+    } else {
+      const { data, error } = await supabase.functions.invoke('administrar-usuarios', {
+        body: { action: 'change_password', password: firstPassword },
+      });
+      changeError = error;
+      changeMessage = data?.error;
+    }
+    if (changeError || changeMessage) {
+      setFirstPasswordError(changeMessage || 'No se pudo cambiar la contraseña. Inténtalo de nuevo.');
     } else {
       const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
       if (refreshError || !refreshed?.session) {
         setFirstPasswordError('La contraseña se actualizó, pero no pudimos renovar la sesión. Cierra sesión e ingresa con tu nueva contraseña.');
       } else {
         setSession(refreshed.session);
+        setRecoveryMode(false);
         setFirstPassword('');
         setConfirmFirstPassword('');
       }
@@ -2053,21 +2088,27 @@ export default function App() {
     return <main className="auth-shell"><p className="loading-text">Comprobando sesión…</p></main>;
   }
 
-  if (session?.user?.app_metadata?.must_change_password === true) {
+  if (session?.user?.app_metadata?.must_change_password === true || recoveryMode) {
     return (
       <main className="auth-shell">
         <section className="auth-card">
           <img className="auth-logo" src="/logo-escuela-verdad.png" alt="Logo oficial de Escuela de la Verdad" />
-          <p className="eyebrow">PRIMER INGRESO</p>
+          <p className="eyebrow">{recoveryMode ? 'RECUPERACIÓN DE ACCESO' : 'PRIMER INGRESO'}</p>
           <h1>Escuela de la Verdad</h1>
           <div className="auth-divider" />
-          <h2>Crea tu contraseña personal</h2>
-          <p className="auth-description">Esta es una medida de seguridad. Antes de entrar al sistema, reemplaza la contraseña temporal por una contraseña que solo tú conozcas.</p>
+          <h2>{recoveryMode ? 'Crea una contraseña nueva' : 'Crea tu contraseña personal'}</h2>
+          <p className="auth-description">{recoveryMode ? 'Escribe y confirma la nueva contraseña para recuperar el acceso a tu cuenta.' : 'Esta es una medida de seguridad. Antes de entrar al sistema, reemplaza la contraseña temporal por una contraseña que solo tú conozcas.'}</p>
           <form className="login-form" onSubmit={handleFirstPasswordChange}>
             <label htmlFor="first-password">Nueva contraseña</label>
-            <input id="first-password" type="password" autoComplete="new-password" value={firstPassword} onChange={event=>setFirstPassword(event.target.value)} minLength={10} required />
+            <div className="password-field">
+              <input id="first-password" type={showFirstPassword ? 'text' : 'password'} autoComplete="new-password" value={firstPassword} onChange={event=>setFirstPassword(event.target.value)} minLength={10} required />
+              <button className="password-toggle" type="button" onClick={() => setShowFirstPassword(value => !value)}>{showFirstPassword ? 'Ocultar' : 'Mostrar'}</button>
+            </div>
             <label htmlFor="confirm-first-password">Confirmar nueva contraseña</label>
-            <input id="confirm-first-password" type="password" autoComplete="new-password" value={confirmFirstPassword} onChange={event=>setConfirmFirstPassword(event.target.value)} minLength={10} required />
+            <div className="password-field">
+              <input id="confirm-first-password" type={showConfirmFirstPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmFirstPassword} onChange={event=>setConfirmFirstPassword(event.target.value)} minLength={10} required />
+              <button className="password-toggle" type="button" onClick={() => setShowConfirmFirstPassword(value => !value)}>{showConfirmFirstPassword ? 'Ocultar' : 'Mostrar'}</button>
+            </div>
             <small className="field-hint">Mínimo 10 caracteres, con al menos una letra y un número.</small>
             {firstPasswordError && <p className="auth-error" role="alert">{firstPasswordError}</p>}
             <button className="login-button" type="submit" disabled={savingFirstPassword || !firstPassword || !confirmFirstPassword}>{savingFirstPassword ? 'Actualizando…' : 'Guardar mi contraseña'}</button>
@@ -2099,10 +2140,12 @@ export default function App() {
               <button className="password-toggle" type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? 'Ocultar' : 'Mostrar'}</button>
             </div>
             {error && <p className="auth-error" role="alert">{error}</p>}
+            {resetEmailSent && <p className="auth-success" role="status">Si el correo está registrado, recibirás un enlace para restablecer la contraseña. Revisa también la carpeta de spam.</p>}
             <button className="login-button" type="submit" disabled={submitting}>
               {submitting ? 'Ingresando…' : 'Entrar al sistema'}
             </button>
           </form>
+          <button className="text-button" type="button" onClick={handlePasswordRecovery} disabled={resetEmailSending}>{resetEmailSending ? 'Enviando enlace…' : '¿Olvidaste tu contraseña?'}</button>
           <p className="auth-footnote">Si no puedes ingresar, comunícate con Coordinación General.</p>
         </section>
         <footer className="auth-footer">Escuela de la Verdad · Honduras</footer>
