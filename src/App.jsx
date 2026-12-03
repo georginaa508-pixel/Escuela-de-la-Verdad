@@ -90,13 +90,31 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   const cycleGroups = groups.filter(x => x.ciclo_id === cycleId);
   const orderedGroups = [...cycleGroups].sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
   const candidatesFor = group => {
-    const assigned = new Set(groups.filter(x => x.ciclo_id === group.ciclo_id).flatMap(x => (x.grupo_estudio_integrantes || []).map(m => m.participante_id).filter(Boolean)));
-    return enrollments.filter(e => e.ciclo_id === group.ciclo_id && e.nivel_id === group.nivel_id && e.estado !== 'retirado' && !assigned.has(e.participante_id))
-      .map(e => {
-        const person = participants.find(p => p.id === e.participante_id);
-        return person ? { ...person, tipo: e.tipo_inscripcion } : null;
-      })
-      .filter(p => p && p.activo !== false && p.sexo === group.sexo && ['joven','servidor','entrenante'].includes(p.tipo));
+    // Una persona asignada a cualquier grupo del ciclo deja de estar disponible
+    // en todos los demás niveles y grupos.
+    const assigned = new Set(groups
+      .filter(x => x.ciclo_id === group.ciclo_id)
+      .flatMap(x => (x.grupo_estudio_integrantes || []).map(m => m.participante_id).filter(Boolean)));
+
+    const eligible = enrollments.filter(e => {
+      if (e.ciclo_id !== group.ciclo_id || e.estado === 'retirado' || assigned.has(e.participante_id)) return false;
+      if (e.tipo_inscripcion === 'joven') return e.nivel_id === group.nivel_id;
+      if (['servidor', 'entrenante'].includes(e.tipo_inscripcion)) {
+        // Servidores con libro/nivel: solo en ese nivel.
+        // Servidores sin libro/nivel: pueden servir en cualquiera de los seis.
+        return e.nivel_id === group.nivel_id || e.nivel_id == null;
+      }
+      return false;
+    });
+
+    // Evita duplicados si una persona tiene más de una inscripción en el ciclo.
+    const seen = new Set();
+    return eligible.map(e => {
+      if (seen.has(e.participante_id)) return null;
+      seen.add(e.participante_id);
+      const person = participants.find(p => p.id === e.participante_id);
+      return person ? { ...person, tipo: e.tipo_inscripcion } : null;
+    }).filter(p => p && p.activo !== false && p.sexo === group.sexo);
   };
 
   async function addGroup() {
