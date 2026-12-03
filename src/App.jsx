@@ -179,18 +179,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           </select>
           <button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button>
         </div>
-        {canEdit && selectedCycle?.estado !== 'cerrado' && <div className="group-create-panel">
-          <div><strong>Agregar otro grupo</strong><span>Úsalo cuando un nivel necesite más de un grupo del mismo sexo.</span></div>
-          <div className="group-create-controls">
-            <select aria-label="Nivel del nuevo grupo" value={newLevelId} onChange={e=>setNewLevelId(e.target.value)}>
-              {levels.map(x=><option key={x.id} value={x.id}>Nivel {x.numero}</option>)}
-            </select>
-            <select aria-label="Sexo del nuevo grupo" value={newSex} onChange={e=>setNewSex(e.target.value)}>
-              <option value="F">Femenino</option><option value="M">Masculino</option>
-            </select>
-            <button className="primary-button" type="button" onClick={addGroup} disabled={saving || !cycleId || !newLevelId}>Agregar grupo</button>
-          </div>
-        </div>}
+
         {selectedCycle?.anio === 2026 && <p className="group-guidance">Se prepararon grupos femeninos y masculinos para los seis niveles. La distribución de referencia es de 4 jóvenes y 2 servidores por grupo; no es un límite obligatorio. Los entrenantes cuentan como servidores.</p>}
         <div className="study-group-grid">
           {orderedGroups.map(group=>{
@@ -222,6 +211,18 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           })}
           {!orderedGroups.length && <div className="empty-state">No hay grupos registrados para este ciclo.</div>}
         </div>
+        {canEdit && selectedCycle?.estado !== 'cerrado' && <div className="group-create-panel">
+          <div><strong>Agregar otro grupo</strong><span>Úsalo cuando un nivel necesite más de un grupo del mismo sexo.</span></div>
+          <div className="group-create-controls">
+            <select aria-label="Nivel del nuevo grupo" value={newLevelId} onChange={e=>setNewLevelId(e.target.value)}>
+              {levels.map(x=><option key={x.id} value={x.id}>Nivel {x.numero}</option>)}
+            </select>
+            <select aria-label="Sexo del nuevo grupo" value={newSex} onChange={e=>setNewSex(e.target.value)}>
+              <option value="F">Femenino</option><option value="M">Masculino</option>
+            </select>
+            <button className="primary-button" type="button" onClick={addGroup} disabled={saving || !cycleId || !newLevelId}>Agregar grupo</button>
+          </div>
+        </div>}
       </>}
     </section>
   );
