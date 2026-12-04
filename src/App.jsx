@@ -62,21 +62,26 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   async function loadData() {
     setLoading(true);
     setError('');
-    const [cycleResult, levelResult, groupResult, peopleResult, enrollmentResult] = await Promise.all([
+    const [cycleResult, levelResult, groupResult, peopleResult, enrollmentResult, churchResult] = await Promise.all([
       supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('niveles').select('id,numero,nombre').order('numero'),
       supabase.from('grupos_estudio').select('id,ciclo_id,nivel_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
-      supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento'),
-      supabase.from('inscripciones').select('id,participante_id,ciclo_id,nivel_id,estado,tipo_inscripcion')
+      supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento,iglesia_id'),
+      supabase.from('inscripciones').select('id,participante_id,ciclo_id,nivel_id,estado,tipo_inscripcion'),
+      supabase.from('iglesias').select('id,nombre')
     ]);
-    const failed = [cycleResult,levelResult,groupResult,peopleResult,enrollmentResult].find(x => x.error);
+    const failed = [cycleResult,levelResult,groupResult,peopleResult,enrollmentResult,churchResult].find(x => x.error);
     if (failed) {
       setError('No se pudieron cargar los grupos. Verifica los permisos y vuelve a intentarlo.');
     } else {
       setCycles(cycleResult.data || []);
       setLevels(levelResult.data || []);
       setGroups(groupResult.data || []);
-      setParticipants(peopleResult.data || []);
+      const churchNames = new Map((churchResult.data || []).map(church => [church.id, church.nombre]));
+      setParticipants((peopleResult.data || []).map(person => ({
+        ...person,
+        iglesia: churchNames.get(person.iglesia_id) || 'Sin iglesia asignada'
+      })));
       setEnrollments(enrollmentResult.data || []);
       const defaultCycle = (cycleResult.data || []).find(x => x.anio === 2026) || (cycleResult.data || [])[0];
       setCycleId(current => globalCycleId || current || defaultCycle?.id || '');
