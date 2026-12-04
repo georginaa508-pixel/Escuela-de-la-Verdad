@@ -168,21 +168,30 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     // Primero se apartan temporalmente los números actuales para evitar choques
     // si la base de datos exige números únicos durante la renumeración.
     const temporaryUpdates = await Promise.all(ordered.map((group,index) =>
-      supabase.from('grupos_estudio').update({numero: 1000000 + index}).eq('id',group.id)
+      supabase.from('grupos_estudio')
+        .update({numero: 1000000 + index, nombre: '__TEMP_' + group.id})
+        .eq('id',group.id)
+        .select('id')
+        .maybeSingle()
     ));
-    if (temporaryUpdates.some(update => update.error)) {
+    if (temporaryUpdates.some(update => update.error || !update.data)) {
       setError('El grupo se creó, pero no se pudo preparar la renumeración. Actualiza e inténtalo de nuevo.');
       await loadData();
       setSaving(false);
       return;
     }
 
+    // Los nombres también se apartan temporalmente porque existe un índice
+    // único por ciclo, nivel, sexo y nombre. Así no chocan al intercambiarse
+    // los nombres correlativos de grupos del mismo nivel.
     const finalUpdates = await Promise.all(ordered.map((group,index) =>
       supabase.from('grupos_estudio')
         .update({numero: index + 1, nombre: 'Grupo ' + (index + 1)})
         .eq('id',group.id)
+        .select('id,numero,nombre')
+        .maybeSingle()
     ));
-    if (finalUpdates.some(update => update.error)) {
+    if (finalUpdates.some(update => update.error || !update.data)) {
       setError('El grupo se creó, pero la renumeración quedó pendiente. Actualiza y vuelve a intentarlo.');
     } else {
       setNotice('Grupo agregado y numeración reorganizada automáticamente por nivel.');
