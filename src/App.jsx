@@ -55,9 +55,11 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   const [memberSelections, setMemberSelections] = useState({});
   const [memberPicker, setMemberPicker] = useState({});
   const [memberSearch, setMemberSearch] = useState({});
+  const [movingServer, setMovingServer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   async function loadData() {
     setLoading(true);
@@ -120,7 +122,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       if (seen.has(e.participante_id)) return null;
       seen.add(e.participante_id);
       const person = participants.find(p => p.id === e.participante_id);
-      return person ? { ...person, tipo: e.tipo_inscripcion } : null;
+      return person ? { ...person, tipo: e.tipo_inscripcion, inscripcionId: e.id, nivelId: e.nivel_id } : null;
     }).filter(p => p && p.activo !== false && p.sexo === group.sexo && !['cocina', 'mensajero'].includes(p.tipo_participante));
   };
 
@@ -161,6 +163,42 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setSaving(false);
   }
 
+  async function moveServer(person, targetLevelId) {
+    const targetLevel = levels.find(level => level.id === targetLevelId);
+    if (!person?.inscripcionId || !targetLevel || !cycleId || !['servidor', 'entrenante'].includes(person.tipo)) return;
+    if (person.nivelId === targetLevel.id) {
+      setMovingServer(null);
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    const assignedResult = await supabase.from('grupo_estudio_integrantes')
+      .select('id').eq('ciclo_id', cycleId).eq('participante_id', person.id).limit(1);
+    if (assignedResult.error) {
+      setError('No se pudo comprobar si el servidor ya está en un grupo. Actualiza e inténtalo de nuevo.');
+      setSaving(false);
+      return;
+    }
+    if (assignedResult.data?.length) {
+      setError('Este servidor ya está agregado a un grupo. Primero debes quitarlo de ese grupo para cambiar su nivel.');
+      setMovingServer(null);
+      setSaving(false);
+      await loadData();
+      return;
+    }
+    const result = await supabase.from('inscripciones').update({ nivel_id: targetLevel.id })
+      .eq('id', person.inscripcionId).eq('ciclo_id', cycleId).select('id').maybeSingle();
+    if (result.error || !result.data) {
+      setError('No se pudo cambiar el nivel del servidor. Verifica los permisos y vuelve a intentarlo.');
+    } else {
+      setMovingServer(null);
+      setNotice(`${person.nombre_completo} ahora está asignado al Nivel ${targetLevel.numero} · ${targetLevel.nombre}.`);
+      await loadData();
+    }
+    setSaving(false);
+  }
+
   async function removeMember(member) {
     if (!window.confirm('¿Quitar a esta persona del grupo?')) return;
     setSaving(true);
@@ -179,6 +217,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       </div>
       {loading ? <p className="empty-state">Cargando grupos…</p> : <>
         {error && <p className="auth-error" role="alert">{error}</p>}
+        {notice && <p className="group-guidance" role="status">{notice}</p>}
         <div className="finance-toolbar">
           <label htmlFor="study-group-cycle">Ciclo</label>
           <select id="study-group-cycle" value={cycleId} onChange={e=>{setCycleId(e.target.value);onGlobalCycleChange?.(e.target.value);}}>
@@ -231,7 +270,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
                 </div>
                 <div className="group-picker-search"><span aria-hidden="true">⌕</span><input aria-label={activePicker === 'joven' ? 'Buscar joven' : 'Buscar servidor'} placeholder={activePicker === 'joven' ? 'Buscar joven…' : 'Buscar servidor…'} value={memberSearch[group.id] || ''} onChange={e=>setMemberSearch(current=>({...current,[group.id]:e.target.value}))}/></div>
                 <div className="group-picker-list">
-                  {visibleCandidates.map(person=><div className="group-picker-person" key={person.id}><span><strong>{person.nombre_completo}</strong><small>{person.tipo === 'entrenante' ? 'Entrenante · servidor' : person.tipo === 'joven' ? 'Joven' : 'Servidor'} · {calculateAge(person.fecha_nacimiento) == null ? 'Edad no registrada' : `${calculateAge(person.fecha_nacimiento)} años`} · {person.iglesia || 'Sin iglesia asignada'}</small></span><button className="group-picker-add" type="button" onClick={()=>addMember(group,person.id)} disabled={saving}>＋ Agregar</button></div>)}
+                  {visibleCandidates.map(person=><div className="group-picker-person" key={person.id}><span><strong>{person.nombre_completo}</strong><small>{person.tipo === 'entrenante' ? 'Entrenante · servidor' : person.tipo === 'joven' ? 'Joven' : 'Servidor'} · {calculateAge(person.fecha_nacimiento) == null ? 'Edad no registrada' : `${calculateAge(person.fecha_nacimiento)} años`} · {person.iglesia || 'Sin iglesia asignada'}</small>{activePicker === 'servidor' && movingServer?.personId === person.id && <span className="group-move-controls"><select aria-label={`Nuevo nivel para ${person.nombre_completo}`} value={movingServer.targetLevelId} onChange={event=>setMovingServer(current=>({...current,targetLevelId:event.target.value}))}><option value="">Seleccionar nivel</option>{levels.map(level=><option key={level.id} value={level.id} disabled={level.id===person.nivelId}>Nivel {level.numero} · {level.nombre}</option>)}</select><button className="group-picker-add" type="button" onClick={()=>moveServer(person,movingServer.targetLevelId)} disabled={saving || !movingServer.targetLevelId || movingServer.targetLevelId===person.nivelId}>Confirmar</button><button className="text-button" type="button" onClick={()=>setMovingServer(null)} disabled={saving}>Cancelar</button></span>}</span><span className="group-picker-actions"><button className="group-picker-add" type="button" onClick={()=>addMember(group,person.id)} disabled={saving}>＋ Agregar</button>{activePicker === 'servidor' && canEdit && selectedCycle?.estado !== 'cerrado' && <button className="text-button" type="button" onClick={()=>setMovingServer({personId:person.id,targetLevelId:person.nivelId ? (levels.find(level=>level.id!==person.nivelId)?.id || '') : group.nivel_id})} disabled={saving}>{movingServer?.personId===person.id ? 'Moviendo…' : 'Mover a…'}</button>}</span></div>)}
                   {!visibleCandidates.length && <p className="group-picker-empty">{(activePicker === 'joven' ? youngCandidates : serverCandidates).length ? 'No hay coincidencias con esa búsqueda.' : activePicker === 'joven' ? 'No hay jóvenes disponibles de este nivel y sexo.' : 'No hay servidores disponibles de este nivel y sexo.'}</p>}
                 </div>
               </div>}
