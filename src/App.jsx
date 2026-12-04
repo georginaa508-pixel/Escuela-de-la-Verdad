@@ -400,7 +400,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
                 if (ageB == null) return -1;
                 return ageA - ageB || (a.nombre_completo || '').localeCompare(b.nombre_completo || '', 'es');
               });
-            return <article className="study-group-card" key={group.id}>
+            return <article className={`study-group-card ${group.sexo === 'F' ? 'sex-female' : 'sex-male'}`} key={group.id}>
               <div className="study-group-heading">
                 <div><span className="group-level-label">Nivel {group.nivel_numero} · {group.nivel_nombre}</span><h3>{group.nombre}</h3></div>
                 <span className="group-sex-label">{group.sexo === 'F' ? 'Femenino' : 'Masculino'}</span>
