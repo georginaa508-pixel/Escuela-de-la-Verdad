@@ -807,3 +807,26 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
   .church-responsible-form { grid-template-columns: 1fr; }
   .church-title-line { align-items: flex-start; }
 }
+
+
+/* Selector visual separado para jóvenes y servidores en grupos */
+.group-add-member-panel { margin-top:14px; padding:13px; border:1px solid #e5ebe4; border-radius:12px; background:#fbfcfa; }
+.group-picker-title { margin:0 0 10px; color:#29483d; font-size:12px; font-weight:700; }
+.group-picker-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.group-picker-tab { display:flex; align-items:center; justify-content:center; gap:8px; min-height:43px; padding:8px 10px; border:1px solid #dfe7df; border-radius:10px; background:#fff; color:#61766a; font:inherit; font-size:12px; font-weight:700; cursor:pointer; transition:background .15s,border-color .15s; }
+.group-picker-tab span { display:inline-grid; place-items:center; min-width:21px; height:21px; padding:0 5px; border-radius:99px; background:#eef2ed; color:#61766a; font-size:10px; }
+.group-picker-tab.active.young { border-color:#a9cfc0; background:#eaf4ef; color:#26735e; }
+.group-picker-tab.active.young span { background:#d4e9df; color:#26735e; }
+.group-picker-tab.active.server { border-color:#cbb9d9; background:#f2edf6; color:#76518b; }
+.group-picker-tab.active.server span { background:#e5d9ee; color:#76518b; }
+.group-picker-search { display:flex; align-items:center; gap:8px; margin:10px 0 7px; padding:0 10px; min-height:39px; border:1px solid #e0e7df; border-radius:9px; background:#fff; color:#829187; }
+.group-picker-search input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:#29483d; font:inherit; font-size:12px; }
+.group-picker-list { display:grid; gap:6px; max-height:245px; overflow-y:auto; }
+.group-picker-person { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border:1px solid #edf0eb; border-radius:9px; background:#fff; }
+.group-picker-person > span { display:grid; gap:3px; min-width:0; }
+.group-picker-person strong { color:#29483d; font-size:11px; font-weight:600; }
+.group-picker-person small { color:#89958d; font-size:10px; }
+.group-picker-add { flex-shrink:0; padding:7px 9px; border:1px solid #d4e5d9; border-radius:8px; background:#eef6f0; color:#2d7158; font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
+.group-picker-add:disabled { opacity:.55; cursor:wait; }
+.group-picker-empty { margin:8px 2px; color:#89958d; font-size:11px; text-align:center; }
+@media (max-width:420px) { .group-picker-person { align-items:flex-start; } .group-picker-add { padding:7px; } }
