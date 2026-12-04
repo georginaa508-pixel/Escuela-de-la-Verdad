@@ -129,18 +129,65 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   async function addGroup() {
     const level = levels.find(x => x.id === newLevelId);
     if (!level || !cycleId || selectedCycle?.estado === 'cerrado') return;
-    // Numeración correlativa por sexo en todo el ciclo, sin reiniciar por nivel.
-    const sameSexGroups = cycleGroups.filter(x => x.sexo === newSex);
-    const number = Math.max(0,...sameSexGroups.map(x => Number(x.numero)||0)) + 1;
+    // El número provisional permite insertar sin alterar el orden existente.
+    const sameSexGroups = cycleGroups.filter(x => x.sexo === newSex && !x.historico);
+    const provisionalNumber = Math.max(0,...sameSexGroups.map(x => Number(x.numero)||0)) + 1;
     setSaving(true);
     setError('');
+    setNotice('');
     const result = await supabase.from('grupos_estudio').insert({
       ciclo_id: cycleId, nivel_id: level.id, nivel_numero: level.numero,
-      nivel_nombre: level.nombre, sexo: newSex, nombre: 'Grupo ' + number,
-      numero, historico: false
-    });
-    if (result.error) setError('No se pudo crear el grupo. Actualiza los datos e inténtalo de nuevo.');
-    else await loadData();
+      nivel_nombre: level.nombre, sexo: newSex, nombre: 'Grupo ' + provisionalNumber,
+      numero: provisionalNumber, historico: false
+    }).select('id').single();
+
+    if (result.error) {
+      setError('No se pudo crear el grupo. Actualiza los datos e inténtalo de nuevo.');
+      setSaving(false);
+      return;
+    }
+
+    // Reorganiza toda la secuencia de ese sexo por nivel; los grupos del mismo
+    // nivel conservan su orden previo y el nuevo queda al final de ese nivel.
+    const refreshed = await supabase.from('grupos_estudio')
+      .select('id,nivel_numero,numero')
+      .eq('ciclo_id', cycleId).eq('sexo', newSex).eq('historico', false);
+    if (refreshed.error) {
+      setError('El grupo se creó, pero no se pudo reorganizar la numeración. Pulsa Actualizar e inténtalo de nuevo.');
+      await loadData();
+      setSaving(false);
+      return;
+    }
+
+    const ordered = [...(refreshed.data || [])].sort((a,b) =>
+      Number(a.nivel_numero)-Number(b.nivel_numero) ||
+      Number(a.numero)-Number(b.numero) ||
+      String(a.id).localeCompare(String(b.id))
+    );
+
+    // Primero se apartan temporalmente los números actuales para evitar choques
+    // si la base de datos exige números únicos durante la renumeración.
+    const temporaryUpdates = await Promise.all(ordered.map((group,index) =>
+      supabase.from('grupos_estudio').update({numero: 1000000 + index}).eq('id',group.id)
+    ));
+    if (temporaryUpdates.some(update => update.error)) {
+      setError('El grupo se creó, pero no se pudo preparar la renumeración. Actualiza e inténtalo de nuevo.');
+      await loadData();
+      setSaving(false);
+      return;
+    }
+
+    const finalUpdates = await Promise.all(ordered.map((group,index) =>
+      supabase.from('grupos_estudio')
+        .update({numero: index + 1, nombre: 'Grupo ' + (index + 1)})
+        .eq('id',group.id)
+    ));
+    if (finalUpdates.some(update => update.error)) {
+      setError('El grupo se creó, pero la renumeración quedó pendiente. Actualiza y vuelve a intentarlo.');
+    } else {
+      setNotice('Grupo agregado y numeración reorganizada automáticamente por nivel.');
+    }
+    await loadData();
     setSaving(false);
   }
 
