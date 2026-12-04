@@ -998,6 +998,7 @@ export default function App() {
   const [enrollmentError, setEnrollmentError] = useState('');
   const [enrollmentCycleId, setEnrollmentCycleId] = useState('');
   const [enrollmentChurchId, setEnrollmentChurchId] = useState('');
+  const [showEnrollmentForm, setShowEnrollmentForm] = useState(false);
   const [selectedEnrollmentIds, setSelectedEnrollmentIds] = useState([]);
   const [enrollmentServerLevels, setEnrollmentServerLevels] = useState({});
   const [enrollmentInitialLevels, setEnrollmentInitialLevels] = useState({});
@@ -1432,6 +1433,7 @@ export default function App() {
       setEnrollmentInitialLevels({});
       setEnrollmentSupportDays({});
       setEnrollmentSupportParticipation({});
+      setShowEnrollmentForm(false);
       await loadEnrollments();
     }
     setSavingEnrollment(false);
@@ -2629,7 +2631,8 @@ export default function App() {
             <span className="module-count">{enrollments.filter((item) => item.ciclo_id === enrollmentCycleId).length} inscritas</span>
           </div>
 
-          {profile?.rol === 'coordinacion_general' && <form className="church-form participant-form" onSubmit={handleBulkAddEnrollments}>
+          {profile?.rol === 'coordinacion_general' && <div className="enrollment-form-toggle"><button className="primary-button" type="button" onClick={() => setShowEnrollmentForm((current) => !current)}>{showEnrollmentForm ? 'Cerrar inscripción' : '+ Registrar inscripciones'}</button></div>}
+          {showEnrollmentForm && profile?.rol === 'coordinacion_general' && <form className="church-form participant-form" onSubmit={handleBulkAddEnrollments}>
             <p className="eyebrow">INSCRIPCIÓN POR IGLESIA</p>
             <div className="participant-fields enrollment-fields">
               <div className="participant-field">
