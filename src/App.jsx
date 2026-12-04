@@ -195,7 +195,17 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
             const youngCandidates = candidates.filter(person => person.tipo === 'joven');
             const serverCandidates = candidates.filter(person => ['servidor','entrenante'].includes(person.tipo));
             const activePicker = memberPicker[group.id] || 'joven';
-            const visibleCandidates = (activePicker === 'joven' ? youngCandidates : serverCandidates).filter(person => person.nombre_completo.toLocaleLowerCase().includes((memberSearch[group.id] || '').toLocaleLowerCase()));
+            const visibleCandidates = (activePicker === 'joven' ? youngCandidates : serverCandidates)
+              .filter(person => person.nombre_completo.toLocaleLowerCase().includes((memberSearch[group.id] || '').toLocaleLowerCase()))
+              .sort((a, b) => {
+                if (activePicker !== 'joven') return (a.nombre_completo || '').localeCompare(b.nombre_completo || '', 'es');
+                const ageA = calculateAge(a.fecha_nacimiento);
+                const ageB = calculateAge(b.fecha_nacimiento);
+                if (ageA == null && ageB == null) return (a.nombre_completo || '').localeCompare(b.nombre_completo || '', 'es');
+                if (ageA == null) return 1;
+                if (ageB == null) return -1;
+                return ageA - ageB || (a.nombre_completo || '').localeCompare(b.nombre_completo || '', 'es');
+              });
             return <article className="study-group-card" key={group.id}>
               <div className="study-group-heading">
                 <div><span className="group-level-label">Nivel {group.nivel_numero} · {group.nivel_nombre}</span><h3>{group.nombre}</h3></div>
