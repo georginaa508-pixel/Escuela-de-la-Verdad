@@ -200,6 +200,62 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setSaving(false);
   }
 
+  async function deleteGroup(group) {
+    const members = group.grupo_estudio_integrantes || [];
+    if (!canEdit || group.historico || selectedCycle?.estado === 'cerrado') return;
+    if (members.length) {
+      setError('Este grupo todavía tiene integrantes. Primero quita a todos los integrantes y luego podrás eliminarlo.');
+      return;
+    }
+    if (!window.confirm(`¿Eliminar ${group.nombre} del Nivel ${group.nivel_numero} · ${group.nivel_nombre} (${group.sexo === 'F' ? 'Femenino' : 'Masculino'})? Esta acción no se puede deshacer.`)) return;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    const removed = await supabase.from('grupos_estudio').delete().eq('id', group.id).eq('ciclo_id', cycleId).select('id').maybeSingle();
+    if (removed.error || !removed.data) {
+      setError('No se pudo eliminar el grupo. Actualiza los datos e inténtalo de nuevo.');
+      setSaving(false);
+      return;
+    }
+
+    // Recalcula el correlativo del mismo sexo en todos los niveles.
+    const refreshed = await supabase.from('grupos_estudio')
+      .select('id,nivel_numero,numero')
+      .eq('ciclo_id', cycleId).eq('sexo', group.sexo).eq('historico', false);
+    if (refreshed.error) {
+      setError('El grupo se eliminó, pero no se pudo reorganizar la numeración. Pulsa Actualizar.');
+      await loadData();
+      setSaving(false);
+      return;
+    }
+    const ordered = [...(refreshed.data || [])].sort((a,b) =>
+      Number(a.nivel_numero)-Number(b.nivel_numero) ||
+      Number(a.numero)-Number(b.numero) ||
+      String(a.id).localeCompare(String(b.id))
+    );
+    const temporaryUpdates = await Promise.all(ordered.map((item,index) =>
+      supabase.from('grupos_estudio').update({numero: 1000000 + index, nombre: '__TEMP_' + item.id})
+        .eq('id',item.id).select('id').maybeSingle()
+    ));
+    if (temporaryUpdates.some(update => update.error || !update.data)) {
+      setError('El grupo se eliminó, pero la renumeración quedó pendiente. Pulsa Actualizar.');
+      await loadData();
+      setSaving(false);
+      return;
+    }
+    const finalUpdates = await Promise.all(ordered.map((item,index) =>
+      supabase.from('grupos_estudio').update({numero: index + 1, nombre: 'Grupo ' + (index + 1)})
+        .eq('id',item.id).select('id').maybeSingle()
+    ));
+    if (finalUpdates.some(update => update.error || !update.data)) {
+      setError('El grupo se eliminó, pero la renumeración quedó pendiente. Pulsa Actualizar.');
+    } else {
+      setNotice('Grupo eliminado y correlativo reorganizado automáticamente.');
+    }
+    await loadData();
+    setSaving(false);
+  }
+
   async function addMember(group, selectedId = memberSelections[group.id]) {
     const participantId = selectedId;
     const person = candidatesFor(group).find(x => x.id === participantId);
@@ -348,6 +404,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
               <div className="study-group-heading">
                 <div><span className="group-level-label">Nivel {group.nivel_numero} · {group.nivel_nombre}</span><h3>{group.nombre}</h3></div>
                 <span className="group-sex-label">{group.sexo === 'F' ? 'Femenino' : 'Masculino'}</span>
+                {canEdit && !group.historico && selectedCycle?.estado !== 'cerrado' && <button className="text-button" type="button" onClick={()=>deleteGroup(group)} disabled={saving} title={members.length ? 'Primero quita a todos los integrantes' : 'Eliminar grupo'}>Eliminar grupo</button>}
               </div>
               <div className="group-member-count">{members.length} integrantes · {members.filter(m=>m.tipo_integrante==='joven').length} jóvenes · {members.filter(m=>['servidor','entrenante'].includes(m.tipo_integrante)).length} servidores</div>
               <div className="group-member-list">
