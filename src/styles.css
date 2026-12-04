@@ -823,6 +823,10 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 .group-picker-search input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:#29483d; font:inherit; font-size:12px; }
 .group-picker-list { display:grid; gap:6px; max-height:245px; overflow-y:auto; }
 .group-picker-person { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border:1px solid #edf0eb; border-radius:9px; background:#fff; }
+.group-picker-person-info { display:grid !important; gap:3px; min-width:0; }
+.group-picker-name-line { display:flex !important; align-items:center; flex-wrap:wrap; gap:6px; }
+.group-assignment-tag { display:inline-flex; align-items:center; padding:2px 6px; border:1px solid #dce5e8; border-radius:999px; background:#f1f5f6; color:#526a73; font-size:9px; font-weight:700; line-height:1.4; white-space:nowrap; }
+.group-assignment-tag.wildcard { border-color:#ead9a8; background:#fbf5e5; color:#85651b; }
 .group-picker-person > span { display:grid; gap:3px; min-width:0; }
 .group-picker-person strong { color:#29483d; font-size:11px; font-weight:600; }
 .group-picker-person small { color:#89958d; font-size:10px; }
