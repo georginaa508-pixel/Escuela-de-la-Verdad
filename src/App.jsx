@@ -256,6 +256,47 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setSaving(false);
   }
 
+  function printGroups() {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      setError('El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.');
+      return;
+    }
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+    const sexSections = ['F', 'M'].map(sex => {
+      const sexGroups = orderedGroups.filter(group => group.sexo === sex);
+      if (!sexGroups.length) return '';
+      const groupCards = sexGroups.map(group => {
+        const members = [...(group.grupo_estudio_integrantes || [])].sort((a,b) =>
+          (a.nombre_integrante || '').localeCompare(b.nombre_integrante || '', 'es')
+        );
+        const rows = members.length ? members.map((member,index) => {
+          const person = participants.find(item => item.id === member.participante_id);
+          const age = person ? calculateAge(person.fecha_nacimiento) : null;
+          const type = member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante;
+          return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${age == null ? '—' : age + ' años'}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td></tr>`;
+        }).join('') : '<tr><td colspan="5" class="empty">Sin integrantes asignados</td></tr>';
+        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Edad</th><th>Iglesia</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+      }).join('');
+      return `<section class="sex-section"><h2>${sex === 'F' ? 'FEMENINO' : 'MASCULINO'}</h2>${groupCards}</section>`;
+    }).join('');
+    printWindow.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Grupos de estudio · ${escapeHtml(selectedCycle?.anio || '')}</title><style>
+      @page{size:auto;margin:15mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17232a;margin:0;font-size:11px}
+      h1{font-size:20px;margin:0 0 4px} .subtitle{color:#52616a;margin:0 0 22px}
+      h2{font-size:16px;border-bottom:2px solid #263b43;padding-bottom:7px;margin:24px 0 14px}
+      h3{font-size:12px;margin:0 0 7px;background:#f0f3f4;padding:8px}
+      .group{margin:0 0 15px;break-inside:avoid}table{width:100%;border-collapse:collapse}
+      th,td{border:1px solid #cbd3d7;padding:6px;text-align:left}th{background:#f7f8f8}
+      .empty{text-align:center;color:#65737a;padding:10px}.sex-section{break-inside:auto}
+      @media print{.sex-section{break-before:page}.sex-section:first-of-type{break-before:auto}}
+    </style></head><body><h1>Escuela de la Verdad</h1><p class="subtitle">Grupos de estudio · Ciclo ${escapeHtml(selectedCycle?.anio || '')}</p>${sexSections || '<p>No hay grupos registrados para este ciclo.</p>'}</body></html>`);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+  }
+
   return (
     <section className="work-section">
       <button className="back-button" type="button" onClick={onBack}>← Volver a módulos</button>
@@ -272,6 +313,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
             {cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}
           </select>
           <button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button>
+          <button className="primary-button" type="button" onClick={printGroups} disabled={!cycleGroups.length}>Imprimir grupos</button>
         </div>
 
         {selectedCycle?.anio === 2026 && <p className="group-guidance">Se prepararon grupos femeninos y masculinos para los seis niveles. La distribución de referencia es de 4 jóvenes y 2 servidores por grupo; no es un límite obligatorio. Los entrenantes cuentan como servidores.</p>}
