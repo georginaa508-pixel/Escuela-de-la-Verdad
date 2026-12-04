@@ -3039,7 +3039,8 @@ export default function App() {
                 <div>
                   <p className="eyebrow">EXPEDIENTE INDIVIDUAL</p>
                   <h3>{selectedParticipant.nombre_completo}</h3>
-                  <p className="profile-code">{selectedParticipant.codigo || 'Código pendiente'} · {selectedParticipant.iglesia || 'Sin iglesia asignada'}{selectedParticipant.nivel_numero ? ` · N${selectedParticipant.nivel_numero}` : ''}</p>
+                  <p className="profile-code">{selectedParticipant.codigo || 'Código pendiente'} · {selectedParticipant.iglesia || 'Sin iglesia asignada'}</p>
+                  <p className="profile-code"><strong>Nivel inscrito:</strong> {selectedParticipant.nivel_numero ? `N${selectedParticipant.nivel_numero} — ${selectedParticipant.nivel_nombre || ''}` : ['mensajero', 'cocina'].includes(selectedParticipant.tipo_participante) ? 'No aplica' : 'No asignado en este ciclo'}</p>
                 </div>
                 <span className={selectedParticipant.activo ? 'status-active' : 'status-inactive'}>{selectedParticipant.activo ? 'Activo' : 'Inactivo'}</span>
               </div>
