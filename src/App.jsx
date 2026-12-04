@@ -129,8 +129,9 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   async function addGroup() {
     const level = levels.find(x => x.id === newLevelId);
     if (!level || !cycleId || selectedCycle?.estado === 'cerrado') return;
-    const same = cycleGroups.filter(x => x.nivel_id === level.id && x.sexo === newSex);
-    const number = Math.max(0,...same.map(x => Number(x.numero)||0)) + 1;
+    // Numeración correlativa por sexo en todo el ciclo, sin reiniciar por nivel.
+    const sameSexGroups = cycleGroups.filter(x => x.sexo === newSex);
+    const number = Math.max(0,...sameSexGroups.map(x => Number(x.numero)||0)) + 1;
     setSaving(true);
     setError('');
     const result = await supabase.from('grupos_estudio').insert({
