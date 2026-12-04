@@ -66,7 +66,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('niveles').select('id,numero,nombre').order('numero'),
       supabase.from('grupos_estudio').select('id,ciclo_id,nivel_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
-      supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento,iglesia_id'),
+      supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento,iglesia_id,tipo_participante'),
       supabase.from('inscripciones').select('id,participante_id,ciclo_id,nivel_id,estado,tipo_inscripcion'),
       supabase.from('iglesias').select('id,nombre')
     ]);
@@ -121,7 +121,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       seen.add(e.participante_id);
       const person = participants.find(p => p.id === e.participante_id);
       return person ? { ...person, tipo: e.tipo_inscripcion } : null;
-    }).filter(p => p && p.activo !== false && p.sexo === group.sexo);
+    }).filter(p => p && p.activo !== false && p.sexo === group.sexo && !['cocina', 'mensajero'].includes(p.tipo_participante));
   };
 
   async function addGroup() {
