@@ -975,6 +975,7 @@ export default function App() {
   const [participantSexFilter, setParticipantSexFilter] = useState('');
   const [participantTypeFilter, setParticipantTypeFilter] = useState('');
   const [participantError, setParticipantError] = useState('');
+  const [showAddParticipant, setShowAddParticipant] = useState(false);
   const [participantName, setParticipantName] = useState('');
   const [participantChurch, setParticipantChurch] = useState('');
   const [participantType, setParticipantType] = useState('');
@@ -1558,6 +1559,7 @@ export default function App() {
       setParticipantDiet('');
       setParticipantGuidelinesSigned('false');
       setConfirmDuplicate(false);
+      setShowAddParticipant(false);
       await loadParticipants();
     }
     setSavingParticipant(false);
@@ -3004,116 +3006,7 @@ export default function App() {
             </div>
           ) : (
             <>
-              {profile?.rol === 'coordinacion_general' && <form className="church-form participant-form" onSubmit={handleAddParticipant}>
-                <label htmlFor="participant-name">Agregar participante</label>
-                <div className="participant-fields">
-                  <div className="participant-field">
-                    <label htmlFor="participant-name">Nombre completo *</label>
-                    <input id="participant-name" value={participantName} onChange={(event) => { setParticipantName(event.target.value); setConfirmDuplicate(false); }} placeholder="Nombre y apellidos" maxLength={180} required />
-                  </div>
-                  <div className="participant-field">
-                    <label htmlFor="participant-church">Iglesia</label>
-                    <select id="participant-church" value={participantChurch} onChange={(event) => setParticipantChurch(event.target.value)}>
-                      <option value="">Sin iglesia asignada</option>
-                      {churches.map((church) => <option key={church.id} value={church.id}>{church.nombre}</option>)}
-                    </select>
-                  </div>
-                  <div className="participant-field">
-                    <label htmlFor="participant-type">Asiste como *</label>
-                    <select id="participant-type" value={participantType} onChange={(event) => {
-                      const nextType = event.target.value;
-                      setParticipantType(nextType);
-                      if (['mensajero', 'cocina', 'entrenante'].includes(nextType)) {
-                        setParticipantEducationSystem('');
-                        if (['mensajero', 'cocina'].includes(nextType)) setParticipantSchoolYear('');
-                      }
-                      if (nextType !== 'entrenante') setParticipantSemester('');
-                      if (nextType === 'joven' && participantEducationSystem === 'no_aplica') {
-                        setParticipantEducationSystem('');
-                      }
-                      if (!['joven', 'servidor', 'entrenante'].includes(nextType)) {
-                        setParticipantNeedsBook('false');
-                        setParticipantGuidelinesSigned('false');
-                      }
-                    }} required>
-                      <option value="">Seleccionar</option><option value="joven">Joven</option><option value="servidor">Servidor</option><option value="entrenante">Entrenante</option><option value="mensajero">Mensajero</option><option value="cocina">Cocina</option>
-                    </select>
-                  </div>
-                  {!['mensajero', 'cocina', 'entrenante'].includes(participantType) && (
-                    <div className="participant-field">
-                      <label htmlFor="participant-education-system">Sistema educativo</label>
-                      <select id="participant-education-system" value={participantEducationSystem} onChange={(event) => setParticipantEducationSystem(event.target.value)}>
-                        <option value="">Seleccionar</option><option value="nacional">Nacional</option><option value="americano">Americano</option>
-                        {participantType === 'servidor' && <option value="no_aplica">No aplica</option>}
-                      </select>
-                    </div>
-                  )}
-                  {!['mensajero', 'cocina'].includes(participantType) && (
-                    <div className="participant-field">
-                      <label htmlFor="participant-school-year">Año escolar (último completado)</label>
-                      <select id="participant-school-year" value={participantSchoolYear} onChange={(event) => setParticipantSchoolYear(event.target.value)}>
-                        <option value="">Seleccionar</option><option value="Sexto">Sexto</option><option value="Séptimo">Séptimo</option><option value="Octavo">Octavo</option><option value="Noveno">Noveno</option><option value="Décimo">Décimo</option><option value="Undécimo">Undécimo</option><option value="Duodécimo">Duodécimo</option><option value="Universidad">Universidad</option><option value="Graduado">Graduado</option><option value="ETC">ETC</option>
-                      </select>
-                    </div>
-                  )}
-                  {participantType === 'entrenante' && (
-                    <div className="participant-field">
-                      <label htmlFor="participant-semester">Semestre</label>
-                      <select id="participant-semester" value={participantSemester} onChange={(event) => setParticipantSemester(event.target.value)}>
-                        <option value="">Seleccionar</option><option value="I">I Semestre</option><option value="II">II Semestre</option><option value="III">III Semestre</option><option value="IV">IV Semestre</option>
-                      </select>
-                    </div>
-                  )}
-                  <div className="participant-field">
-                    <label htmlFor="participant-birth">Fecha de nacimiento</label>
-                    <input id="participant-birth" type="date" value={participantBirthDate} onChange={(event) => setParticipantBirthDate(event.target.value)} max={new Date().toISOString().slice(0, 10)} />
-                    {participantBirthDate && <small className="field-hint">Edad actual: {calculateAge(participantBirthDate)} años</small>}
-                  </div>
-                  <div className="participant-field">
-                    <label htmlFor="participant-sex">Sexo *</label>
-                    <select id="participant-sex" value={participantSex} onChange={(event) => setParticipantSex(event.target.value)} required>
-                      <option value="">Seleccionar</option>
-                      <option value="F">F — Femenino</option>
-                      <option value="M">M — Masculino</option>
-                    </select>
-                  </div>
-                  <div className="participant-field">
-                    <label htmlFor="participant-phone">Teléfono del participante</label>
-                    <input id="participant-phone" type="tel" value={participantPhone} onChange={(event) => setParticipantPhone(event.target.value)} placeholder="Número de contacto" maxLength={30} />
-                  </div>
-                  {['joven', 'servidor', 'entrenante'].includes(participantType) && (
-                    <div className="participant-field">
-                      <label htmlFor="participant-needs-book">¿Necesita libro?</label>
-                      <select id="participant-needs-book" value={participantNeedsBook} onChange={(event) => setParticipantNeedsBook(event.target.value)}>
-                        <option value="false">No</option>
-                        <option value="true">Sí</option>
-                      </select>
-                    </div>
-                  )}
-                  <div className="participant-field">
-                    <label htmlFor="participant-diet">Dieta especial por salud (opcional)</label>
-                    <input id="participant-diet" value={participantDiet} onChange={(event) => setParticipantDiet(event.target.value)} placeholder="Indica solo la restricción o alimento que debemos evitar" maxLength={300} />
-                  </div>
-                  {['joven', 'servidor', 'entrenante'].includes(participantType) && (
-                    <div className="participant-field">
-                      <label htmlFor="participant-guidelines">¿Firmó el formulario de directrices?</label>
-                      <select id="participant-guidelines" value={participantGuidelinesSigned} onChange={(event) => setParticipantGuidelinesSigned(event.target.value)}>
-                        <option value="false">No</option>
-                        <option value="true">Sí</option>
-                      </select>
-                    </div>
-                  )}
-                </div>
-                {hasDuplicateParticipant && (
-                  <label className="duplicate-confirm">
-                    <input type="checkbox" checked={confirmDuplicate} onChange={(event) => setConfirmDuplicate(event.target.checked)} />
-                    Ya verifiqué que es otra persona y no un registro duplicado.
-                  </label>
-                )}
-                <div className="participant-submit">
-                  <button className="primary-button" type="submit" disabled={savingParticipant || !participantName.trim() || !participantSex || !participantType || (hasDuplicateParticipant && !confirmDuplicate)}>{savingParticipant ? 'Guardando…' : 'Agregar participante'}</button>
-                </div>
-              </form>}
+
 
               {participantError && <p className="auth-error" role="alert">{participantError}</p>}
               <div className="finance-toolbar participant-filters">
@@ -3144,6 +3037,123 @@ export default function App() {
                 </select>
                 <button className="text-button" type="button" onClick={() => { setParticipantSearch(''); setParticipantLocalityFilter(''); setParticipantLevelFilter(''); setParticipantSexFilter(''); setParticipantTypeFilter(''); }} disabled={!participantSearch && !participantLocalityFilter && !participantLevelFilter && !participantSexFilter && !participantTypeFilter}>Limpiar filtros</button>
               </div>
+              {profile?.rol === 'coordinacion_general' && <div className="participant-add-area">
+                <button className="primary-button" type="button" onClick={() => { setShowAddParticipant(current => !current); setParticipantError(''); }}>
+                  {showAddParticipant ? 'Cancelar' : '+ Añadir participante'}
+                </button>
+                {showAddParticipant && (
+                                {profile?.rol === 'coordinacion_general' && <form className="church-form participant-form" onSubmit={handleAddParticipant}>
+                                  <label htmlFor="participant-name">Agregar participante</label>
+                                  <div className="participant-fields">
+                                    <div className="participant-field">
+                                      <label htmlFor="participant-name">Nombre completo *</label>
+                                      <input id="participant-name" value={participantName} onChange={(event) => { setParticipantName(event.target.value); setConfirmDuplicate(false); }} placeholder="Nombre y apellidos" maxLength={180} required />
+                                    </div>
+                                    <div className="participant-field">
+                                      <label htmlFor="participant-church">Iglesia</label>
+                                      <select id="participant-church" value={participantChurch} onChange={(event) => setParticipantChurch(event.target.value)}>
+                                        <option value="">Sin iglesia asignada</option>
+                                        {churches.map((church) => <option key={church.id} value={church.id}>{church.nombre}</option>)}
+                                      </select>
+                                    </div>
+                                    <div className="participant-field">
+                                      <label htmlFor="participant-type">Asiste como *</label>
+                                      <select id="participant-type" value={participantType} onChange={(event) => {
+                                        const nextType = event.target.value;
+                                        setParticipantType(nextType);
+                                        if (['mensajero', 'cocina', 'entrenante'].includes(nextType)) {
+                                          setParticipantEducationSystem('');
+                                          if (['mensajero', 'cocina'].includes(nextType)) setParticipantSchoolYear('');
+                                        }
+                                        if (nextType !== 'entrenante') setParticipantSemester('');
+                                        if (nextType === 'joven' && participantEducationSystem === 'no_aplica') {
+                                          setParticipantEducationSystem('');
+                                        }
+                                        if (!['joven', 'servidor', 'entrenante'].includes(nextType)) {
+                                          setParticipantNeedsBook('false');
+                                          setParticipantGuidelinesSigned('false');
+                                        }
+                                      }} required>
+                                        <option value="">Seleccionar</option><option value="joven">Joven</option><option value="servidor">Servidor</option><option value="entrenante">Entrenante</option><option value="mensajero">Mensajero</option><option value="cocina">Cocina</option>
+                                      </select>
+                                    </div>
+                                    {!['mensajero', 'cocina', 'entrenante'].includes(participantType) && (
+                                      <div className="participant-field">
+                                        <label htmlFor="participant-education-system">Sistema educativo</label>
+                                        <select id="participant-education-system" value={participantEducationSystem} onChange={(event) => setParticipantEducationSystem(event.target.value)}>
+                                          <option value="">Seleccionar</option><option value="nacional">Nacional</option><option value="americano">Americano</option>
+                                          {participantType === 'servidor' && <option value="no_aplica">No aplica</option>}
+                                        </select>
+                                      </div>
+                                    )}
+                                    {!['mensajero', 'cocina'].includes(participantType) && (
+                                      <div className="participant-field">
+                                        <label htmlFor="participant-school-year">Año escolar (último completado)</label>
+                                        <select id="participant-school-year" value={participantSchoolYear} onChange={(event) => setParticipantSchoolYear(event.target.value)}>
+                                          <option value="">Seleccionar</option><option value="Sexto">Sexto</option><option value="Séptimo">Séptimo</option><option value="Octavo">Octavo</option><option value="Noveno">Noveno</option><option value="Décimo">Décimo</option><option value="Undécimo">Undécimo</option><option value="Duodécimo">Duodécimo</option><option value="Universidad">Universidad</option><option value="Graduado">Graduado</option><option value="ETC">ETC</option>
+                                        </select>
+                                      </div>
+                                    )}
+                                    {participantType === 'entrenante' && (
+                                      <div className="participant-field">
+                                        <label htmlFor="participant-semester">Semestre</label>
+                                        <select id="participant-semester" value={participantSemester} onChange={(event) => setParticipantSemester(event.target.value)}>
+                                          <option value="">Seleccionar</option><option value="I">I Semestre</option><option value="II">II Semestre</option><option value="III">III Semestre</option><option value="IV">IV Semestre</option>
+                                        </select>
+                                      </div>
+                                    )}
+                                    <div className="participant-field">
+                                      <label htmlFor="participant-birth">Fecha de nacimiento</label>
+                                      <input id="participant-birth" type="date" value={participantBirthDate} onChange={(event) => setParticipantBirthDate(event.target.value)} max={new Date().toISOString().slice(0, 10)} />
+                                      {participantBirthDate && <small className="field-hint">Edad actual: {calculateAge(participantBirthDate)} años</small>}
+                                    </div>
+                                    <div className="participant-field">
+                                      <label htmlFor="participant-sex">Sexo *</label>
+                                      <select id="participant-sex" value={participantSex} onChange={(event) => setParticipantSex(event.target.value)} required>
+                                        <option value="">Seleccionar</option>
+                                        <option value="F">F — Femenino</option>
+                                        <option value="M">M — Masculino</option>
+                                      </select>
+                                    </div>
+                                    <div className="participant-field">
+                                      <label htmlFor="participant-phone">Teléfono del participante</label>
+                                      <input id="participant-phone" type="tel" value={participantPhone} onChange={(event) => setParticipantPhone(event.target.value)} placeholder="Número de contacto" maxLength={30} />
+                                    </div>
+                                    {['joven', 'servidor', 'entrenante'].includes(participantType) && (
+                                      <div className="participant-field">
+                                        <label htmlFor="participant-needs-book">¿Necesita libro?</label>
+                                        <select id="participant-needs-book" value={participantNeedsBook} onChange={(event) => setParticipantNeedsBook(event.target.value)}>
+                                          <option value="false">No</option>
+                                          <option value="true">Sí</option>
+                                        </select>
+                                      </div>
+                                    )}
+                                    <div className="participant-field">
+                                      <label htmlFor="participant-diet">Dieta especial por salud (opcional)</label>
+                                      <input id="participant-diet" value={participantDiet} onChange={(event) => setParticipantDiet(event.target.value)} placeholder="Indica solo la restricción o alimento que debemos evitar" maxLength={300} />
+                                    </div>
+                                    {['joven', 'servidor', 'entrenante'].includes(participantType) && (
+                                      <div className="participant-field">
+                                        <label htmlFor="participant-guidelines">¿Firmó el formulario de directrices?</label>
+                                        <select id="participant-guidelines" value={participantGuidelinesSigned} onChange={(event) => setParticipantGuidelinesSigned(event.target.value)}>
+                                          <option value="false">No</option>
+                                          <option value="true">Sí</option>
+                                        </select>
+                                      </div>
+                                    )}
+                                  </div>
+                                  {hasDuplicateParticipant && (
+                                    <label className="duplicate-confirm">
+                                      <input type="checkbox" checked={confirmDuplicate} onChange={(event) => setConfirmDuplicate(event.target.checked)} />
+                                      Ya verifiqué que es otra persona y no un registro duplicado.
+                                    </label>
+                                  )}
+                                  <div className="participant-submit">
+                                    <button className="primary-button" type="submit" disabled={savingParticipant || !participantName.trim() || !participantSex || !participantType || (hasDuplicateParticipant && !confirmDuplicate)}>{savingParticipant ? 'Guardando…' : 'Agregar participante'}</button>
+                                  </div>
+                                </form>}
+                )}
+              </div>}
               {(() => {
                 const normalize = (value) => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
                 const search = normalize(participantSearch.trim());
