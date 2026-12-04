@@ -3369,29 +3369,37 @@ export default function App() {
                 <button className="text-button" type="button" onClick={() => { setParticipantSearch(''); setParticipantLocalityFilter(''); setParticipantLevelFilter(''); setParticipantSexFilter(''); setParticipantTypeFilter(''); }} disabled={!participantSearch && !participantLocalityFilter && !participantLevelFilter && !participantSexFilter && !participantTypeFilter}>Limpiar filtros</button>
               </div>
               {(() => {
-                const filteredParticipants = participants.filter((person) => {
-                  const search = participantSearch.trim().toLocaleLowerCase('es');
-                  const matchesName = !search || (person.nombre_completo || '').toLocaleLowerCase('es').includes(search);
-                  const matchesLocality = !participantLocalityFilter || person.iglesia === participantLocalityFilter;
-                  const matchesLevel = !participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter;
-                  const matchesSex = !participantSexFilter || person.sexo === participantSexFilter;
-                  const matchesType = !participantTypeFilter || person.tipo_participante === participantTypeFilter;
-                  return matchesName && matchesLocality && matchesLevel && matchesSex && matchesType;
-                });
-                return <p className="field-hint" aria-live="polite">{filteredParticipants.length} de {participants.length} participantes</p>;
+                const normalize = (value) => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+                const search = normalize(participantSearch.trim());
+                const hasFilters = Boolean(search || participantLocalityFilter || participantLevelFilter || participantSexFilter || participantTypeFilter);
+                const filteredParticipants = participants.filter((person) =>
+                  (!search || normalize(person.nombre_completo).includes(search)) &&
+                  (!participantLocalityFilter || person.iglesia === participantLocalityFilter) &&
+                  (!participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter) &&
+                  (!participantSexFilter || person.sexo === participantSexFilter) &&
+                  (!participantTypeFilter || person.tipo_participante === participantTypeFilter)
+                );
+                return hasFilters
+                  ? <p className="field-hint" aria-live="polite">{filteredParticipants.length} de {participants.length} participantes encontrados</p>
+                  : <p className="field-hint">Escribe un nombre o selecciona uno o más filtros para consultar participantes.</p>;
               })()}
               <div className="participant-list">
-                {participantsLoading ? <p className="empty-state">Cargando participantes…</p> : participants.length === 0 ? (
-                  <div className="empty-state"><strong>Aún no hay participantes registrados.</strong><span>Cuando agregues uno, aparecerá en esta lista.</span></div>
-                ) : (
-                  participants.filter((person) => {
-                    const search = participantSearch.trim().toLocaleLowerCase('es');
-                    return (!search || (person.nombre_completo || '').toLocaleLowerCase('es').includes(search))
-                      && (!participantLocalityFilter || person.iglesia === participantLocalityFilter)
-                      && (!participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter)
-                      && (!participantSexFilter || person.sexo === participantSexFilter)
-                      && (!participantTypeFilter || person.tipo_participante === participantTypeFilter);
-                  }).map((participant) => (
+                {(() => {
+                  const normalize = (value) => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+                  const search = normalize(participantSearch.trim());
+                  const hasFilters = Boolean(search || participantLocalityFilter || participantLevelFilter || participantSexFilter || participantTypeFilter);
+                  const filteredParticipants = participants.filter((person) =>
+                    (!search || normalize(person.nombre_completo).includes(search)) &&
+                    (!participantLocalityFilter || person.iglesia === participantLocalityFilter) &&
+                    (!participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter) &&
+                    (!participantSexFilter || person.sexo === participantSexFilter) &&
+                    (!participantTypeFilter || person.tipo_participante === participantTypeFilter)
+                  );
+                  if (participantsLoading) return <p className="empty-state">Cargando participantes…</p>;
+                  if (participants.length === 0) return <div className="empty-state"><strong>Aún no hay participantes registrados.</strong><span>Cuando agregues uno, aparecerá en esta lista.</span></div>;
+                  if (!hasFilters) return <p className="empty-state">Los participantes aparecerán aquí cuando realices una búsqueda o selecciones algún filtro.</p>;
+                  if (filteredParticipants.length === 0) return <p className="empty-state">No hay participantes que coincidan con estos filtros.</p>;
+                  return filteredParticipants.map((participant) => (
                     <article className="participant-row" key={participant.id}>
                       <div className="participant-info">
                         <strong>{participant.nombre_completo}</strong>
@@ -3405,15 +3413,8 @@ export default function App() {
                         {profile?.rol === 'coordinacion_general' && <button className="text-button" type="button" onClick={() => handleToggleParticipant(participant)}>{participant.activo ? 'Desactivar' : 'Activar'}</button>}
                       </div>
                     </article>
-                  ))
-                )}
-                {!participantsLoading && participants.length > 0 && !participants.some((person) => {
-                  const search = participantSearch.trim().toLocaleLowerCase('es');
-                  return (!search || (person.nombre_completo || '').toLocaleLowerCase('es').includes(search))
-                    && (!participantLocalityFilter || person.iglesia === participantLocalityFilter)
-                    && (!participantLevelFilter || String(person.nivel_numero ?? '') === participantLevelFilter)
-                    && (!participantSexFilter || person.sexo === participantSexFilter);
-                }) && <p className="empty-state">No hay participantes que coincidan con estos filtros.</p>}
+                  ));
+                })()}
               </div>
             </>
           )}
