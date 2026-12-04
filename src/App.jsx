@@ -66,7 +66,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('niveles').select('id,numero,nombre').order('numero'),
       supabase.from('grupos_estudio').select('id,ciclo_id,nivel_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
-      supabase.from('participantes').select('id,nombre_completo,sexo,activo'),
+      supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento'),
       supabase.from('inscripciones').select('id,participante_id,ciclo_id,nivel_id,estado,tipo_inscripcion')
     ]);
     const failed = [cycleResult,levelResult,groupResult,peopleResult,enrollmentResult].find(x => x.error);
@@ -212,7 +212,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
                 </div>
                 <div className="group-picker-search"><span aria-hidden="true">⌕</span><input aria-label={activePicker === 'joven' ? 'Buscar joven' : 'Buscar servidor'} placeholder={activePicker === 'joven' ? 'Buscar joven…' : 'Buscar servidor…'} value={memberSearch[group.id] || ''} onChange={e=>setMemberSearch(current=>({...current,[group.id]:e.target.value}))}/></div>
                 <div className="group-picker-list">
-                  {visibleCandidates.map(person=><div className="group-picker-person" key={person.id}><span><strong>{person.nombre_completo}</strong><small>{person.tipo === 'entrenante' ? 'Entrenante · servidor' : person.tipo === 'joven' ? 'Joven' : 'Servidor'}</small></span><button className="group-picker-add" type="button" onClick={()=>addMember(group,person.id)} disabled={saving}>＋ Agregar</button></div>)}
+                  {visibleCandidates.map(person=><div className="group-picker-person" key={person.id}><span><strong>{person.nombre_completo}</strong><small>{person.tipo === 'entrenante' ? 'Entrenante · servidor' : person.tipo === 'joven' ? 'Joven' : 'Servidor'} · {calculateAge(person.fecha_nacimiento) == null ? 'Edad no registrada' : `${calculateAge(person.fecha_nacimiento)} años`}</small></span><button className="group-picker-add" type="button" onClick={()=>addMember(group,person.id)} disabled={saving}>＋ Agregar</button></div>)}
                   {!visibleCandidates.length && <p className="group-picker-empty">{(activePicker === 'joven' ? youngCandidates : serverCandidates).length ? 'No hay coincidencias con esa búsqueda.' : activePicker === 'joven' ? 'No hay jóvenes disponibles de este nivel y sexo.' : 'No hay servidores disponibles de este nivel y sexo.'}</p>}
                 </div>
               </div>}
