@@ -53,6 +53,8 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   const [newLevelId, setNewLevelId] = useState('');
   const [newSex, setNewSex] = useState('F');
   const [memberSelections, setMemberSelections] = useState({});
+  const [memberPicker, setMemberPicker] = useState({});
+  const [memberSearch, setMemberSearch] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -134,8 +136,8 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setSaving(false);
   }
 
-  async function addMember(group) {
-    const participantId = memberSelections[group.id];
+  async function addMember(group, selectedId = memberSelections[group.id]) {
+    const participantId = selectedId;
     const person = candidatesFor(group).find(x => x.id === participantId);
     if (!person) return;
     setSaving(true);
@@ -185,6 +187,10 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           {orderedGroups.map(group=>{
             const members = group.grupo_estudio_integrantes || [];
             const candidates = group.historico ? [] : candidatesFor(group);
+            const youngCandidates = candidates.filter(person => person.tipo === 'joven');
+            const serverCandidates = candidates.filter(person => ['servidor','entrenante'].includes(person.tipo));
+            const activePicker = memberPicker[group.id] || 'joven';
+            const visibleCandidates = (activePicker === 'joven' ? youngCandidates : serverCandidates).filter(person => person.nombre_completo.toLocaleLowerCase().includes((memberSearch[group.id] || '').toLocaleLowerCase()));
             return <article className="study-group-card" key={group.id}>
               <div className="study-group-heading">
                 <div><span className="group-level-label">Nivel {group.nivel_numero} · {group.nivel_nombre}</span><h3>{group.nombre}</h3></div>
@@ -198,13 +204,17 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
                 </div>)}
                 {!members.length && <p className="group-empty">Aún no hay integrantes asignados.</p>}
               </div>
-              {canEdit && !group.historico && <div className="group-add-member">
-                <select aria-label={'Agregar integrante a '+group.nombre} value={memberSelections[group.id] || ''} onChange={e=>setMemberSelections(current=>({...current,[group.id]:e.target.value}))}>
-                  <option value="">Seleccionar inscrito compatible…</option>
-                  {candidates.map(person=><option key={person.id} value={person.id}>{person.nombre_completo} · {person.tipo === 'entrenante' ? 'Entrenante' : person.tipo}</option>)}
-                </select>
-                <button className="primary-button" type="button" onClick={()=>addMember(group)} disabled={saving || !memberSelections[group.id]}>Asignar</button>
-                {!candidates.length && <small>Sin inscritos disponibles de este nivel y sexo.</small>}
+              {canEdit && !group.historico && <div className="group-add-member-panel">
+                <p className="group-picker-title">Agregar participantes</p>
+                <div className="group-picker-tabs" role="tablist" aria-label="Tipo de participante">
+                  <button type="button" role="tab" aria-selected={activePicker === 'joven'} className={activePicker === 'joven' ? 'group-picker-tab active young' : 'group-picker-tab'} onClick={()=>{setMemberPicker(current=>({...current,[group.id]:'joven'}));setMemberSearch(current=>({...current,[group.id]:''}));}}>Jóvenes <span>{youngCandidates.length}</span></button>
+                  <button type="button" role="tab" aria-selected={activePicker === 'servidor'} className={activePicker === 'servidor' ? 'group-picker-tab active server' : 'group-picker-tab'} onClick={()=>{setMemberPicker(current=>({...current,[group.id]:'servidor'}));setMemberSearch(current=>({...current,[group.id]:''}));}}>Servidores <span>{serverCandidates.length}</span></button>
+                </div>
+                <div className="group-picker-search"><span aria-hidden="true">⌕</span><input aria-label={activePicker === 'joven' ? 'Buscar joven' : 'Buscar servidor'} placeholder={activePicker === 'joven' ? 'Buscar joven…' : 'Buscar servidor…'} value={memberSearch[group.id] || ''} onChange={e=>setMemberSearch(current=>({...current,[group.id]:e.target.value}))}/></div>
+                <div className="group-picker-list">
+                  {visibleCandidates.map(person=><div className="group-picker-person" key={person.id}><span><strong>{person.nombre_completo}</strong><small>{person.tipo === 'entrenante' ? 'Entrenante · servidor' : person.tipo === 'joven' ? 'Joven' : 'Servidor'}</small></span><button className="group-picker-add" type="button" onClick={()=>addMember(group,person.id)} disabled={saving}>＋ Agregar</button></div>)}
+                  {!visibleCandidates.length && <p className="group-picker-empty">{(activePicker === 'joven' ? youngCandidates : serverCandidates).length ? 'No hay coincidencias con esa búsqueda.' : activePicker === 'joven' ? 'No hay jóvenes disponibles de este nivel y sexo.' : 'No hay servidores disponibles de este nivel y sexo.'}</p>}
+                </div>
               </div>}
               {group.historico && <span className="group-history-note">Registro histórico · solo consulta</span>}
             </article>;
