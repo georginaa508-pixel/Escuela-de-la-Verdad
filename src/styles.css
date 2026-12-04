@@ -828,5 +828,8 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 .group-picker-person small { color:#89958d; font-size:10px; }
 .group-picker-add { flex-shrink:0; padding:7px 9px; border:1px solid #d4e5d9; border-radius:8px; background:#eef6f0; color:#2d7158; font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
 .group-picker-add:disabled { opacity:.55; cursor:wait; }
+.group-picker-actions { display:flex !important; align-items:center; justify-content:flex-end; gap:5px; flex-wrap:wrap; }
+.group-move-controls { display:flex !important; align-items:center; gap:6px; flex-wrap:wrap; margin-top:5px; }
+.group-move-controls select { max-width:100%; min-width:150px; padding:7px 9px; border:1px solid #dce6dc; border-radius:8px; background:#fff; color:#29483d; font:inherit; font-size:10px; }
 .group-picker-empty { margin:8px 2px; color:#89958d; font-size:11px; text-align:center; }
 @media (max-width:420px) { .group-picker-person { align-items:flex-start; } .group-picker-add { padding:7px; } }
