@@ -1278,7 +1278,7 @@ export default function App() {
       { data: levelData, error: levelQueryError },
     ] = await Promise.all([
       supabase.from('participantes')
-        .select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at')
+        .select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, correo_registro, correo_contacto, escolaridad_formulario, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at')
         .order('nombre_completo', { ascending: true }),
       supabase.from('iglesias')
         .select('id, nombre, activa')
@@ -1747,6 +1747,8 @@ export default function App() {
       fecha_nacimiento: selectedParticipant.fecha_nacimiento || null,
       sexo: selectedParticipant.sexo,
       telefono: selectedParticipant.telefono?.trim() || null,
+      correo_registro: selectedParticipant.correo_registro?.trim() || null,
+      correo_contacto: selectedParticipant.correo_contacto?.trim() || null,
       necesita_libro: hasBookAndGuidelines && Boolean(selectedParticipant.necesita_libro),
       dieta_especial: selectedParticipant.dieta_especial?.trim() || null,
       formulario_directrices_firmado: hasBookAndGuidelines && Boolean(selectedParticipant.formulario_directrices_firmado),
@@ -1931,7 +1933,7 @@ export default function App() {
       { data: studyGroups, error: studyGroupsError },
     ] = await Promise.all([
       supabase.from('ciclos_escolares').select('id, anio, estado').order('anio', { ascending: false }),
-      supabase.from('participantes').select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at'),
+      supabase.from('participantes').select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, correo_registro, correo_contacto, escolaridad_formulario, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at'),
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('niveles').select('id, numero, nombre, activo').order('numero', { ascending: true }) : Promise.resolve({ data: [], error: null }),
       supabase.from('inscripciones').select('id, participante_id, ciclo_id, nivel_id, tipo_inscripcion, tipo_participacion, estado').neq('estado', 'retirado'),
@@ -3259,6 +3261,14 @@ export default function App() {
                       <label htmlFor="edit-participant-phone">Teléfono del participante</label>
                       <input id="edit-participant-phone" type="tel" value={selectedParticipant.telefono || ''} maxLength={30} onChange={(event) => setSelectedParticipant({ ...selectedParticipant, telefono: event.target.value })} />
                     </div>
+                    <div className="participant-field">
+                      <label htmlFor="edit-participant-email">Email</label>
+                      <input id="edit-participant-email" type="email" value={selectedParticipant.correo_registro || ''} maxLength={180} onChange={(event) => setSelectedParticipant({ ...selectedParticipant, correo_registro: event.target.value })} />
+                    </div>
+                    <div className="participant-field">
+                      <label htmlFor="edit-participant-contact-email">Correo de contacto</label>
+                      <input id="edit-participant-contact-email" type="email" value={selectedParticipant.correo_contacto || ''} maxLength={180} onChange={(event) => setSelectedParticipant({ ...selectedParticipant, correo_contacto: event.target.value })} />
+                    </div>
                     {['joven', 'servidor', 'entrenante'].includes(selectedParticipant.tipo_participante) && (
                       <div className="participant-field">
                         <label htmlFor="edit-participant-book">¿Necesita libro?</label>
@@ -3298,6 +3308,9 @@ export default function App() {
                     {!['mensajero', 'cocina'].includes(selectedParticipant.tipo_participante) && <div><dt>Año escolar (último completado)</dt><dd>{selectedParticipant.anio_escolar || 'No registrado'}</dd></div>}
                     {selectedParticipant.tipo_participante === 'entrenante' && <div><dt>Semestre</dt><dd>{selectedParticipant.semestre ? `${selectedParticipant.semestre} Semestre` : 'No registrado'}</dd></div>}
                     <div><dt>Teléfono</dt><dd>{selectedParticipant.telefono || 'No registrado'}</dd></div>
+                    <div><dt>Email</dt><dd>{selectedParticipant.correo_registro || 'No registrado'}</dd></div>
+                    <div><dt>Correo de contacto</dt><dd>{selectedParticipant.correo_contacto || 'No registrado'}</dd></div>
+                    <div><dt>Escolaridad según formulario</dt><dd>{selectedParticipant.escolaridad_formulario || 'No registrada'}</dd></div>
                   </dl>
                 </article>
                 <article className="profile-card">
