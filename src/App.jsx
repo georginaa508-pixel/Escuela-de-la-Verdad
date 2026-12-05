@@ -412,7 +412,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       th,td{border:1px solid #cbd3d7;padding:6px;text-align:left;overflow-wrap:anywhere;vertical-align:top}th{background:#f7f8f8}
        .empty{text-align:center;color:#65737a;padding:10px}.sex-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;break-inside:auto}.sex-section h2{grid-column:1/-1}
       @media(max-width:700px){.sex-section{grid-template-columns:1fr}}@media print{.preview-actions{display:none}.sex-section{grid-template-columns:repeat(2,minmax(0,1fr));break-before:page}.sex-section:first-of-type{break-before:auto}}
-    </style></head><body><div class="preview-actions"><button class="secondary" onclick="window.close()">Cerrar vista previa</button><button onclick="window.print()">Imprimir grupos</button></div><h1>Escuela de la Verdad</h1><p class="subtitle">Grupos de estudio · Ciclo ${escapeHtml(selectedCycle?.anio || '')}</p>${sexSections || '<p>No hay grupos registrados para este ciclo.</p>'}</body></html>`);
+    </style></head><body><div class="preview-actions"><button class="secondary" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close();if(!window.closed&&document.referrer)window.location.replace(document.referrer);}else if(document.referrer){window.location.replace(document.referrer);}else{window.close();}">Volver</button><button onclick="window.print()">Imprimir grupos</button></div><h1>Escuela de la Verdad</h1><p class="subtitle">Grupos de estudio · Ciclo ${escapeHtml(selectedCycle?.anio || '')}</p>${sexSections || '<p>No hay grupos registrados para este ciclo.</p>'}</body></html>`);
     printWindow.document.close();
     printWindow.focus();
     if (autoPrint) printWindow.setTimeout(() => printWindow.print(), 500);
@@ -434,7 +434,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
             {cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}
           </select>
           <button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button>
-          <button className="text-button" type="button" onClick={() => printGroups(false)} disabled={!cycleGroups.length}>Vista previa</button>
+          <button className="primary-button" type="button" onClick={() => printGroups(false)} disabled={!cycleGroups.length}>Vista previa</button>
           <button className="primary-button" type="button" onClick={() => printGroups(true)} disabled={!cycleGroups.length}>Imprimir grupos</button>
         </div>
 
