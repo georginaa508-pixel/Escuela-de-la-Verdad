@@ -621,9 +621,8 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 .group-create-controls { display: flex; align-items: center; gap: 8px; }
 .group-create-controls select, .group-add-member select { min-height: 40px; min-width: 112px; padding: 0 10px; border: 1px solid #dce5dc; border-radius: 8px; background: #fbfcfa; color: #29483d; font: inherit; font-size: 12px; }
 .group-guidance { margin: 12px 0 18px; }
-.study-group-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
-.study-group-card.sex-female { grid-column: 1; }
-.study-group-card.sex-male { grid-column: 2; }
+.study-group-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+.study-group-card.sex-female, .study-group-card.sex-male { grid-column: 1; }
 .study-group-card { min-width: 0; padding: 18px; border: 1px solid #e0e6de; border-radius: 12px; background: #fff; }
 .study-group-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .group-level-label { color: #74877d; font-size: 10px; }
