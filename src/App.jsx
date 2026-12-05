@@ -1238,7 +1238,7 @@ export default function App() {
       supabase.from('iglesias').select('id, nombre, created_at').order('nombre', { ascending: true }),
       supabase.from('responsables_iglesia').select('id, iglesia_id, nombre, telefono').order('nombre'),
       globalCycleId
-        ? supabase.from('inscripciones').select('participante_id').eq('ciclo_id', globalCycleId)
+        ? supabase.from('inscripciones').select('participante_id, estado').eq('ciclo_id', globalCycleId)
         : Promise.resolve({ data: [], error: null }),
       supabase.from('participantes').select('id, iglesia_id'),
     ]);
@@ -1249,7 +1249,7 @@ export default function App() {
     } else {
       const counts = new Map();
       const churchByParticipant = new Map((participantResult.data || []).map(person => [person.id, person.iglesia_id]));
-      (enrollmentResult.data || []).forEach(enrollment => {
+      (enrollmentResult.data || []).filter(enrollment => enrollment.estado !== 'retirado').forEach(enrollment => {
         const churchId = churchByParticipant.get(enrollment.participante_id);
         if (churchId) counts.set(churchId, (counts.get(churchId) || 0) + 1);
       });
@@ -1284,7 +1284,7 @@ export default function App() {
         .select('id, nombre, activa')
         .order('nombre', { ascending: true }),
       globalCycleId
-        ? supabase.from('inscripciones').select('participante_id, nivel_id').eq('ciclo_id', globalCycleId)
+        ? supabase.from('inscripciones').select('participante_id, nivel_id, estado').eq('ciclo_id', globalCycleId)
         : Promise.resolve({ data: [], error: null }),
       supabase.from('niveles').select('id, numero, nombre').order('numero', { ascending: true }),
     ]);
@@ -1294,7 +1294,7 @@ export default function App() {
       setParticipants([]);
       if (!churchQueryError) setChurches(churchData ?? []);
     } else {
-      const cycleEnrollmentsByParticipant = new Map((cycleEnrollmentData ?? []).map((item) => [item.participante_id, item]));
+      const cycleEnrollmentsByParticipant = new Map((cycleEnrollmentData ?? []).filter((item) => item.estado !== 'retirado').map((item) => [item.participante_id, item]));
       const levelsById = new Map((levelData ?? []).map((level) => [level.id, level]));
       const cycleParticipantIds = new Set(cycleEnrollmentsByParticipant.keys());
       setParticipants((participantData ?? []).filter((participant) => cycleParticipantIds.has(participant.id)).map((participant) => {
@@ -2856,7 +2856,7 @@ export default function App() {
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
           <div className="section-heading">
             <div><p className="eyebrow">REGISTRO ANUAL</p><h2>Inscripciones</h2><p className="work-intro">Registra a cada participante en el año y el sistema asignará su nivel según su historial.</p></div>
-            <span className="module-count">{enrollments.filter((item) => item.ciclo_id === enrollmentCycleId).length} inscritas</span>
+            <span className="module-count">{enrollments.filter((item) => item.ciclo_id === enrollmentCycleId && item.estado !== 'retirado').length} activas</span>
           </div>
 
           {profile?.rol === 'coordinacion_general' && <div className="enrollment-form-toggle"><button className="primary-button" type="button" onClick={() => setShowEnrollmentForm((current) => !current)}>{showEnrollmentForm ? 'Cerrar inscripción' : '+ Registrar inscripciones'}</button></div>}
