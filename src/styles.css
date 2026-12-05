@@ -932,3 +932,10 @@ button.report-shortcut:hover:not(:disabled) {
   color: var(--muted, #687780);
   font-size: 12px;
 }
+/* Acciones de vista previa e impresión en cada apartado de reportes */
+.report-preview-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.report-preview-actions .text-button { white-space:nowrap; }
+@media (max-width: 560px) {
+  .report-breakdown-heading { align-items:flex-start; flex-wrap:wrap; gap:10px; }
+  .report-preview-actions { width:100%; justify-content:flex-start; }
+}
