@@ -409,9 +409,9 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           const birthDate = person?.fecha_nacimiento ? new Date(person.fecha_nacimiento + 'T00:00:00').toLocaleDateString('es-HN') : '—';
           const type = member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante);
           const bookNeed = member.tipo_integrante === 'joven' ? 'Sí' : 'No';
-          return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.anio_escolar || '—')}</td><td>${bookNeed}</td></tr>`;
+          return `<tr><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.anio_escolar || '—')}</td><td>${bookNeed}</td></tr>`;
         }).join('') : '<tr><td colspan="7" class="empty">Sin integrantes asignados</td></tr>';
-        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(formatLevelName(group.nivel_nombre))} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-church"><col class="col-birth"><col class="col-school"><col class="col-book"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Iglesia</th><th>Fecha de nacimiento</th><th>Grado escolar</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(formatLevelName(group.nivel_nombre))} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-name"><col class="col-type"><col class="col-church"><col class="col-birth"><col class="col-school"><col class="col-book"></colgroup><thead><tr><th>Nombre</th><th>Asiste como</th><th>Iglesia</th><th>Fecha de nacimiento</th><th>Grado escolar</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
       }).join('');
       return `<section class="sex-section"><h2>${sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</h2>${groupCards}</section>`;
     }).join('');
@@ -493,7 +493,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
                   const person = participants.find(item=>item.id===member.participante_id);
                   const age = person ? calculateAge(person.fecha_nacimiento) : null;
                   return <div className="group-member-row" key={member.id}>
-                    <span><strong><span className="group-member-number">{index + 1}.</span> {member.nombre_integrante}</strong><small>{member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante)}</small><small>{age == null ? 'Edad no registrada' : `${age} años`} · {person?.iglesia || 'Iglesia no registrada'}</small></span>
+                    <span><strong>{member.nombre_integrante}</strong><small>{member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante)}</small><small>{age == null ? 'Edad no registrada' : `${age} años`} · {person?.iglesia || 'Iglesia no registrada'}</small></span>
                     {canEdit && !group.historico && <button className="text-button" type="button" onClick={()=>removeMember(member)} disabled={saving}>Quitar</button>}
                   </div>;
                 })}
@@ -2801,8 +2801,8 @@ export default function App() {
                             </div>
                           </div>
                         )) : (
-                          <table className="report-data-table"><thead><tr><th>N.º</th><th>Nombre completo</th><th>Nivel</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
-                            {reportBreakdownRows.map((person, index) => <tr key={person.id}><td>{index + 1}</td><td>{person.nombre_completo}</td><td>{reportLevels.find((level) => level.id === person.enrollment.nivel_id)?.nombre || 'Sin nivel'}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
+                          <table className="report-data-table"><thead><tr><th>Nombre completo</th><th>Nivel</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
+                            {reportBreakdownRows.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{reportLevels.find((level) => level.id === person.enrollment.nivel_id)?.nombre || 'Sin nivel'}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
                           </tbody></table>
                         )}
                       </div>
@@ -2820,7 +2820,7 @@ export default function App() {
                       return <article className="study-groups-report-item" key={group.id}>
                         <div><strong>{group.nivel_numero}. {formatLevelName(group.nivel_nombre)} · {group.nombre}</strong><span>{group.sexo==='F'?'Hermanas':'Hermanos'}{group.historico?' · Histórico':''}</span></div>
                         <small>{members.length} integrantes</small>
-                        <ol>{members.map(member=><li key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante==='entrenante'?'Entrenante · Servidor':formatParticipantType(member.tipo_integrante)})</span></li>)}</ol>
+                        <div className="study-group-member-list">{members.map(member=><div key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante==='entrenante'?'Entrenante · Servidor':formatParticipantType(member.tipo_integrante)})</span></div>)}</div>
                       </article>;
                     })}
                   </div>}
