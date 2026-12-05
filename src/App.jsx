@@ -375,7 +375,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     XLSX.writeFile(workbook, `Grupos_Escuela_de_la_Verdad_${selectedCycle?.anio || 'ciclo'}.xlsx`);
   }
 
-  function printGroups() {
+  function printGroups(autoPrint = false) {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
       setError('El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.');
@@ -406,15 +406,15 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       h1{font-size:20px;margin:0 0 4px} .subtitle{color:#52616a;margin:0 0 22px}
       h2{font-size:16px;border-bottom:2px solid #263b43;padding-bottom:7px;margin:24px 0 14px}
       h3{font-size:12px;margin:0 0 7px;background:#f0f3f4;padding:8px}
-      .group{margin:0 0 15px;break-inside:avoid}table{width:100%;table-layout:fixed;border-collapse:collapse}
+      .preview-actions{display:flex;justify-content:flex-end;gap:10px;margin:0 0 18px}.preview-actions button{border:0;border-radius:6px;padding:10px 16px;background:#29483d;color:#fff;font-weight:600;cursor:pointer}.preview-actions .secondary{background:#e9eeeb;color:#29483d}\n      .group{min-width:0;margin:0;break-inside:avoid;border:1px solid #d5dcdf;padding:8px}table{width:100%;table-layout:fixed;border-collapse:collapse}
       .col-number{width:6%}.col-name{width:32%}.col-type{width:22%}.col-age{width:12%}.col-church{width:28%}
       th,td{border:1px solid #cbd3d7;padding:6px;text-align:left;overflow-wrap:anywhere;vertical-align:top}th{background:#f7f8f8}
-      .empty{text-align:center;color:#65737a;padding:10px}.sex-section{break-inside:auto}
-      @media print{.sex-section{break-before:page}.sex-section:first-of-type{break-before:auto}}
-    </style></head><body><h1>Escuela de la Verdad</h1><p class="subtitle">Grupos de estudio · Ciclo ${escapeHtml(selectedCycle?.anio || '')}</p>${sexSections || '<p>No hay grupos registrados para este ciclo.</p>'}</body></html>`);
+       .empty{text-align:center;color:#65737a;padding:10px}.sex-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;break-inside:auto}.sex-section h2{grid-column:1/-1}
+      @media(max-width:700px){.sex-section{grid-template-columns:1fr}}@media print{.preview-actions{display:none}.sex-section{grid-template-columns:repeat(2,minmax(0,1fr));break-before:page}.sex-section:first-of-type{break-before:auto}}
+    </style></head><body><div class="preview-actions"><button class="secondary" onclick="window.close()">Cerrar vista previa</button><button onclick="window.print()">Imprimir grupos</button></div><h1>Escuela de la Verdad</h1><p class="subtitle">Grupos de estudio · Ciclo ${escapeHtml(selectedCycle?.anio || '')}</p>${sexSections || '<p>No hay grupos registrados para este ciclo.</p>'}</body></html>`);
     printWindow.document.close();
     printWindow.focus();
-    printWindow.print();
+    if (autoPrint) printWindow.setTimeout(() => printWindow.print(), 500);
   }
 
   return (
@@ -433,8 +433,8 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
             {cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}
           </select>
           <button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button>
-          <button className="primary-button" type="button" onClick={exportGroups} disabled={!cycleGroups.length}>Exportar grupos a Excel</button>
-          <button className="text-button" type="button" onClick={printGroups} disabled={!cycleGroups.length}>Imprimir grupos</button>
+          <button className="text-button" type="button" onClick={() => printGroups(false)} disabled={!cycleGroups.length}>Vista previa</button>
+          <button className="primary-button" type="button" onClick={() => printGroups(true)} disabled={!cycleGroups.length}>Imprimir grupos</button>
         </div>
 
         {selectedCycle?.anio === 2026 && <p className="group-guidance">Se prepararon grupos femeninos y masculinos para los seis niveles. La distribución de referencia es de 4 jóvenes y 2 servidores por grupo; no es un límite obligatorio. Los entrenantes cuentan como servidores.</p>}
