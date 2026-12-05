@@ -1081,6 +1081,11 @@ export default function App() {
   const [enrollmentError, setEnrollmentError] = useState('');
   const [enrollmentCycleId, setEnrollmentCycleId] = useState('');
   const [enrollmentChurchId, setEnrollmentChurchId] = useState('');
+  const [enrollmentSearch, setEnrollmentSearch] = useState('');
+  const [showCancelledEnrollments, setShowCancelledEnrollments] = useState(false);
+  const [cancellationTarget, setCancellationTarget] = useState(null);
+  const [cancellationReason, setCancellationReason] = useState('');
+  const [savingCancellation, setSavingCancellation] = useState(false);
   const [showEnrollmentForm, setShowEnrollmentForm] = useState(false);
   const [selectedEnrollmentIds, setSelectedEnrollmentIds] = useState([]);
   const [enrollmentServerLevels, setEnrollmentServerLevels] = useState({});
@@ -1233,7 +1238,7 @@ export default function App() {
       supabase.from('iglesias').select('id, nombre, created_at').order('nombre', { ascending: true }),
       supabase.from('responsables_iglesia').select('id, iglesia_id, nombre, telefono').order('nombre'),
       globalCycleId
-        ? supabase.from('inscripciones').select('participante_id').eq('ciclo_id', globalCycleId)
+        ? supabase.from('inscripciones').select('participante_id, estado').eq('ciclo_id', globalCycleId)
         : Promise.resolve({ data: [], error: null }),
       supabase.from('participantes').select('id, iglesia_id'),
     ]);
@@ -1244,7 +1249,7 @@ export default function App() {
     } else {
       const counts = new Map();
       const churchByParticipant = new Map((participantResult.data || []).map(person => [person.id, person.iglesia_id]));
-      (enrollmentResult.data || []).forEach(enrollment => {
+      (enrollmentResult.data || []).filter(enrollment => enrollment.estado !== 'retirado').forEach(enrollment => {
         const churchId = churchByParticipant.get(enrollment.participante_id);
         if (churchId) counts.set(churchId, (counts.get(churchId) || 0) + 1);
       });
@@ -1279,7 +1284,7 @@ export default function App() {
         .select('id, nombre, activa')
         .order('nombre', { ascending: true }),
       globalCycleId
-        ? supabase.from('inscripciones').select('participante_id, nivel_id').eq('ciclo_id', globalCycleId)
+        ? supabase.from('inscripciones').select('participante_id, nivel_id, estado').eq('ciclo_id', globalCycleId)
         : Promise.resolve({ data: [], error: null }),
       supabase.from('niveles').select('id, numero, nombre').order('numero', { ascending: true }),
     ]);
@@ -1289,7 +1294,7 @@ export default function App() {
       setParticipants([]);
       if (!churchQueryError) setChurches(churchData ?? []);
     } else {
-      const cycleEnrollmentsByParticipant = new Map((cycleEnrollmentData ?? []).map((item) => [item.participante_id, item]));
+      const cycleEnrollmentsByParticipant = new Map((cycleEnrollmentData ?? []).filter((item) => item.estado !== 'retirado').map((item) => [item.participante_id, item]));
       const levelsById = new Map((levelData ?? []).map((level) => [level.id, level]));
       const cycleParticipantIds = new Set(cycleEnrollmentsByParticipant.keys());
       setParticipants((participantData ?? []).filter((participant) => cycleParticipantIds.has(participant.id)).map((participant) => {
@@ -1395,6 +1400,70 @@ export default function App() {
       loadEnrollments();
     }
   }, [activeModule, profile, globalCycleId]);
+
+  async function cancelEnrollment(enrollment) {
+    if (!enrollment || enrollment.estado === 'retirado' || savingCancellation) return;
+    setSavingCancellation(true);
+    setEnrollmentError('');
+    const reason = cancellationReason.trim();
+    const stamp = new Date().toLocaleDateString('es-HN');
+    const note = `Cancelación ${stamp}: ${reason || 'Ya no participará en este ciclo.'}`;
+    const observations = [enrollment.observaciones, note].filter(Boolean).join('\n');
+    const { error: updateError } = await supabase.from('inscripciones')
+      .update({ estado: 'retirado', observaciones: observations })
+      .eq('id', enrollment.id);
+    if (updateError) {
+      setEnrollmentError('No se pudo cancelar la inscripción. No se modificaron los grupos; inténtalo nuevamente.');
+      setSavingCancellation(false);
+      return;
+    }
+
+    // Retira únicamente a esta persona de los grupos del ciclo cancelado.
+    const { data: memberRows, error: memberQueryError } = await supabase
+      .from('grupo_estudio_integrantes')
+      .select('id, grupo_id')
+      .eq('participante_id', enrollment.participante_id)
+      .eq('ciclo_id', enrollment.ciclo_id);
+    if (memberQueryError) {
+      setEnrollmentError('La inscripción quedó cancelada, pero no se pudieron limpiar sus asignaciones de grupos. Actualiza los grupos y vuelve a intentarlo.');
+    } else if (memberRows?.length) {
+      const groupIds = [...new Set(memberRows.map((row) => row.grupo_id))];
+      const { error: deleteMembersError } = await supabase.from('grupo_estudio_integrantes')
+        .delete().in('id', memberRows.map((row) => row.id));
+      if (deleteMembersError) {
+        setEnrollmentError('La inscripción quedó cancelada, pero no se pudieron retirar todas sus asignaciones de grupos. Comunícate con Coordinación.');
+      } else {
+        // Si algún grupo quedó vacío, libera su espacio en la cabaña.
+        for (const groupId of groupIds) {
+          const { count, error: remainingError } = await supabase.from('grupo_estudio_integrantes')
+            .select('id', { count: 'exact', head: true }).eq('grupo_id', groupId);
+          if (!remainingError && count === 0) {
+            await supabase.from('cabana_grupos').delete().eq('grupo_id', groupId).eq('ciclo_id', enrollment.ciclo_id);
+          }
+        }
+      }
+    }
+    setCancellationTarget(null);
+    setCancellationReason('');
+    await loadEnrollments();
+    setSavingCancellation(false);
+  }
+
+  async function restoreEnrollment(enrollment) {
+    if (!enrollment || enrollment.estado !== 'retirado' || savingCancellation) return;
+    if (!window.confirm(`¿Restaurar la inscripción de ${enrollment.participante}? Volverá a aparecer en los reportes, pero tendrás que asignarla nuevamente a un grupo y una cabaña.`)) return;
+    setSavingCancellation(true);
+    setEnrollmentError('');
+    const stamp = new Date().toLocaleDateString('es-HN');
+    const note = `Restauración ${stamp}: inscripción reactivada por Coordinación.`;
+    const observations = [enrollment.observaciones, note].filter(Boolean).join('\n');
+    const { error } = await supabase.from('inscripciones')
+      .update({ estado: 'inscrito', observaciones: observations })
+      .eq('id', enrollment.id);
+    if (error) setEnrollmentError('No se pudo restaurar la inscripción. Inténtalo nuevamente.');
+    await loadEnrollments();
+    setSavingCancellation(false);
+  }
 
   function getPreviousEnrollment(participantId, cycleId) {
     const selectedCycle = enrollmentCycles.find((cycle) => cycle.id === cycleId);
@@ -1865,7 +1934,7 @@ export default function App() {
       supabase.from('participantes').select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at'),
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('niveles').select('id, numero, nombre, activo').order('numero', { ascending: true }) : Promise.resolve({ data: [], error: null }),
-      supabase.from('inscripciones').select('id, participante_id, ciclo_id, nivel_id, tipo_inscripcion, tipo_participacion, estado'),
+      supabase.from('inscripciones').select('id, participante_id, ciclo_id, nivel_id, tipo_inscripcion, tipo_participacion, estado').neq('estado', 'retirado'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_final'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha'),
@@ -2787,7 +2856,7 @@ export default function App() {
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
           <div className="section-heading">
             <div><p className="eyebrow">REGISTRO ANUAL</p><h2>Inscripciones</h2><p className="work-intro">Registra a cada participante en el año y el sistema asignará su nivel según su historial.</p></div>
-            <span className="module-count">{enrollments.filter((item) => item.ciclo_id === enrollmentCycleId).length} inscritas</span>
+            <span className="module-count">{enrollments.filter((item) => item.ciclo_id === enrollmentCycleId && item.estado !== 'retirado').length} activas</span>
           </div>
 
           {profile?.rol === 'coordinacion_general' && <div className="enrollment-form-toggle"><button className="primary-button" type="button" onClick={() => setShowEnrollmentForm((current) => !current)}>{showEnrollmentForm ? 'Cerrar inscripción' : '+ Registrar inscripciones'}</button></div>}
@@ -3038,22 +3107,57 @@ export default function App() {
               )}
             </section>
           )}
+          <div className="participant-fields enrollment-list-controls">
+            <div className="participant-field">
+              <label htmlFor="enrollment-search">Buscar inscripción</label>
+              <input id="enrollment-search" value={enrollmentSearch} onChange={(event) => setEnrollmentSearch(event.target.value)} placeholder="Nombre, código o iglesia…" />
+            </div>
+            <div className="participant-field">
+              <label>Mostrar</label>
+              <div className="group-picker-tabs" role="group" aria-label="Estado de las inscripciones">
+                <button type="button" className={showCancelledEnrollments ? 'group-picker-tab' : 'group-picker-tab active'} onClick={() => setShowCancelledEnrollments(false)}>Activas</button>
+                <button type="button" className={showCancelledEnrollments ? 'group-picker-tab active' : 'group-picker-tab'} onClick={() => setShowCancelledEnrollments(true)}>Canceladas</button>
+              </div>
+            </div>
+          </div>
           <div className="enrollment-list">
             {enrollmentsLoading ? <p className="empty-state">Cargando inscripciones…</p> : enrollments.length === 0 ? (
               <div className="empty-state"><strong>Aún no hay inscripciones registradas.</strong><span>Cuando registres una, aparecerá aquí.</span></div>
             ) : (
-              enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId).map((enrollment) => (
+              enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId
+                && (showCancelledEnrollments ? enrollment.estado === 'retirado' : enrollment.estado !== 'retirado')
+                && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').toLocaleLowerCase('es').includes(enrollmentSearch.trim().toLocaleLowerCase('es')))
+                .map((enrollment) => (
                 <article className="enrollment-row" key={enrollment.id}>
                   <div className="enrollment-main">
                     <strong>{enrollment.participante}</strong>
                     <span>{enrollment.codigo ? `${enrollment.codigo} · ` : ''}{enrollment.iglesia || 'Sin iglesia asignada'}</span>
                     <span>{enrollment.anio ?? 'Año no disponible'} · {({ joven: 'Joven', servidor: 'Servidor', entrenante: 'Entrenante', mensajero: 'Mensajero', cocina: 'Cocina' })[enrollment.tipo_inscripcion] || 'Clasificación pendiente'}{['mensajero', 'cocina'].includes(enrollment.tipo_inscripcion) ? '' : ` · ${enrollment.nivel}`} · {(enrollment.estado || 'inscrito').replace('_', ' ')} · {enrollment.tipo_participacion === 'tiempo_completo' ? 'Tiempo completo' : enrollment.tipo_participacion === 'medio_tiempo' ? 'Tiempo parcial' : enrollment.tipo_participacion === 'no_asistio' ? 'No asistió' : ''}</span>
                     {enrollment.diasAsistencia?.length > 0 && <small>Días: {enrollment.diasAsistencia.map((day) => `${formatCycleDate(day.fecha)} (${day.jornada === 'manana' ? 'mañana' : day.jornada === 'tarde' ? 'tarde' : 'día completo'})`).join(' · ')}</small>}
+                    {enrollment.estado === 'retirado' && <small className="field-hint">Cancelada · {enrollment.observaciones || 'Sin motivo registrado'}</small>}
                   </div>
+                  {profile?.rol === 'coordinacion_general' && (enrollment.estado === 'retirado'
+                    ? <button className="text-button" type="button" onClick={() => restoreEnrollment(enrollment)} disabled={savingCancellation}>Restaurar inscripción</button>
+                    : <button className="text-button" type="button" onClick={() => { setCancellationTarget(enrollment); setCancellationReason(''); setEnrollmentError(''); }} disabled={savingCancellation}>Cancelar inscripción</button>)}
                 </article>
               ))
             )}
+            {!enrollmentsLoading && enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId
+              && (showCancelledEnrollments ? enrollment.estado === 'retirado' : enrollment.estado !== 'retirado')
+              && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').toLocaleLowerCase('es').includes(enrollmentSearch.trim().toLocaleLowerCase('es'))).length === 0
+              && <p className="empty-state">{showCancelledEnrollments ? 'No hay inscripciones canceladas que coincidan con la búsqueda.' : 'No hay inscripciones activas que coincidan con la búsqueda.'}</p>}
           </div>
+          {cancellationTarget && <div className="profile-card enrollment-cancellation-panel" role="dialog" aria-modal="true" aria-labelledby="cancel-enrollment-title">
+            <p className="eyebrow">CONFIRMAR RETIRO</p>
+            <h3 id="cancel-enrollment-title">Cancelar inscripción de {cancellationTarget.participante}</h3>
+            <p className="work-intro">La persona dejará de aparecer en grupos, cabañas y reportes de este ciclo. Su expediente y su inscripción histórica se conservarán.</p>
+            <label htmlFor="cancellation-reason">Motivo (opcional)</label>
+            <textarea id="cancellation-reason" rows="2" value={cancellationReason} onChange={(event) => setCancellationReason(event.target.value)} placeholder="Ej. Ya no podrá asistir este año." />
+            <div className="profile-edit-actions">
+              <button className="text-button" type="button" onClick={() => setCancellationTarget(null)} disabled={savingCancellation}>Volver</button>
+              <button className="primary-button" type="button" onClick={() => cancelEnrollment(cancellationTarget)} disabled={savingCancellation}>{savingCancellation ? 'Cancelando…' : 'Confirmar cancelación'}</button>
+            </div>
+          </div>}
         </section>
       ) : activeModule === 'Participantes' ? (
         <section className="work-section">
