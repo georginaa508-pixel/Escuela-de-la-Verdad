@@ -658,15 +658,38 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 }
 
 
-/* Impresión exclusiva del reporte de grupos de estudio */
-.study-groups-report-list { display: grid; gap: 14px; margin-top: 14px; }
-.study-groups-report-item { padding: 13px 0; border-top: 1px solid #e5ebe4; break-inside: avoid; }
-.study-groups-report-item > div { display: flex; justify-content: space-between; gap: 12px; }
-.study-groups-report-item > div strong { color: #29483d; font-size: 13px; }
+/* Reporte de grupos: columnas uniformes en pantalla e impresión */
+.study-groups-report-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px 18px;
+  margin-top: 14px;
+}
+.study-groups-report-item {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #e5ebe4;
+  border-radius: 8px;
+  break-inside: avoid;
+}
+.study-groups-report-item > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.study-groups-report-item > div strong { color: #29483d; font-size: 13px; min-width: 0; }
 .study-groups-report-item > div span, .study-groups-report-item > small { color: #74877d; font-size: 11px; }
-.study-groups-report-item ol { margin: 9px 0 0; padding-left: 23px; columns: 2; }
-.study-groups-report-item li { padding: 3px 8px 3px 0; color: #29483d; font-size: 11px; break-inside: avoid; }
+.study-groups-report-item ol { margin: 9px 0 0; padding-left: 23px; columns: 1; }
+.study-groups-report-item li { padding: 3px 8px 3px 0; color: #29483d; font-size: 11px; break-inside: avoid; overflow-wrap: anywhere; }
 .study-groups-report-item li span { color: #74877d; text-transform: capitalize; }
+@media (max-width: 720px) {
+  .study-groups-report-list { grid-template-columns: minmax(0, 1fr); }
+}
 @media print {
   body.printing-study-groups * { visibility: hidden !important; }
   body.printing-study-groups .groups-print-area,
@@ -681,7 +704,11 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
     content: "Escuela de la Verdad · Grupos de estudio";
     display: block; margin-bottom: 14px; color: #29483d; font-size: 18px; font-weight: 700;
   }
-  body.printing-study-groups .study-groups-report-item ol { columns: 2; }
+  body.printing-study-groups .study-groups-report-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+  body.printing-study-groups .study-groups-report-item ol { columns: 1 !important; }
   body:not(.printing-study-groups) .report-print-area,
   body:not(.printing-study-groups) .report-print-area * { visibility: visible !important; }
 }
