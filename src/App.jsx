@@ -397,7 +397,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           const type = member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante;
           return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${age == null ? '—' : age + ' años'}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td></tr>`;
         }).join('') : '<tr><td colspan="5" class="empty">Sin integrantes asignados</td></tr>';
-        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Edad</th><th>Iglesia</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-age"><col class="col-church"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Edad</th><th>Iglesia</th></tr></thead><tbody>${rows}</tbody></table></article>`;
       }).join('');
       return `<section class="sex-section"><h2>${sex === 'F' ? 'FEMENINO' : 'MASCULINO'}</h2>${groupCards}</section>`;
     }).join('');
@@ -406,8 +406,9 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       h1{font-size:20px;margin:0 0 4px} .subtitle{color:#52616a;margin:0 0 22px}
       h2{font-size:16px;border-bottom:2px solid #263b43;padding-bottom:7px;margin:24px 0 14px}
       h3{font-size:12px;margin:0 0 7px;background:#f0f3f4;padding:8px}
-      .group{margin:0 0 15px;break-inside:avoid}table{width:100%;border-collapse:collapse}
-      th,td{border:1px solid #cbd3d7;padding:6px;text-align:left}th{background:#f7f8f8}
+      .group{margin:0 0 15px;break-inside:avoid}table{width:100%;table-layout:fixed;border-collapse:collapse}
+      .col-number{width:6%}.col-name{width:32%}.col-type{width:22%}.col-age{width:12%}.col-church{width:28%}
+      th,td{border:1px solid #cbd3d7;padding:6px;text-align:left;overflow-wrap:anywhere;vertical-align:top}th{background:#f7f8f8}
       .empty{text-align:center;color:#65737a;padding:10px}.sex-section{break-inside:auto}
       @media print{.sex-section{break-before:page}.sex-section:first-of-type{break-before:auto}}
     </style></head><body><h1>Escuela de la Verdad</h1><p class="subtitle">Grupos de estudio · Ciclo ${escapeHtml(selectedCycle?.anio || '')}</p>${sexSections || '<p>No hay grupos registrados para este ciclo.</p>'}</body></html>`);
