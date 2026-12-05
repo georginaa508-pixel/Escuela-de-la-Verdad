@@ -2861,6 +2861,19 @@ export default function App() {
             <span className="module-count">{enrollments.filter((item) => item.ciclo_id === enrollmentCycleId && item.estado !== 'retirado').length} activas</span>
           </div>
 
+          <div className="participant-fields enrollment-list-controls">
+            <div className="participant-field">
+              <label htmlFor="enrollment-search">Buscar inscripción</label>
+              <input id="enrollment-search" type="search" value={enrollmentSearch} onChange={(event) => setEnrollmentSearch(event.target.value)} placeholder="Escribe nombre, apellido, código o iglesia…" />
+            </div>
+            <div className="participant-field">
+              <label>Mostrar</label>
+              <div className="group-picker-tabs" role="group" aria-label="Estado de las inscripciones">
+                <button type="button" className={showCancelledEnrollments ? 'group-picker-tab' : 'group-picker-tab active'} onClick={() => setShowCancelledEnrollments(false)}>Activas</button>
+                <button type="button" className={showCancelledEnrollments ? 'group-picker-tab active' : 'group-picker-tab'} onClick={() => setShowCancelledEnrollments(true)}>Canceladas</button>
+              </div>
+            </div>
+          </div>
           {profile?.rol === 'coordinacion_general' && <div className="enrollment-form-toggle"><button className="primary-button" type="button" onClick={() => setShowEnrollmentForm((current) => !current)}>{showEnrollmentForm ? 'Cerrar inscripción' : '+ Registrar inscripciones'}</button></div>}
           {showEnrollmentForm && profile?.rol === 'coordinacion_general' && <form className="church-form participant-form" onSubmit={handleBulkAddEnrollments}>
             <p className="eyebrow">INSCRIPCIÓN POR IGLESIA</p>
@@ -3109,26 +3122,13 @@ export default function App() {
               )}
             </section>
           )}
-          <div className="participant-fields enrollment-list-controls">
-            <div className="participant-field">
-              <label htmlFor="enrollment-search">Buscar inscripción</label>
-              <input id="enrollment-search" value={enrollmentSearch} onChange={(event) => setEnrollmentSearch(event.target.value)} placeholder="Nombre, código o iglesia…" />
-            </div>
-            <div className="participant-field">
-              <label>Mostrar</label>
-              <div className="group-picker-tabs" role="group" aria-label="Estado de las inscripciones">
-                <button type="button" className={showCancelledEnrollments ? 'group-picker-tab' : 'group-picker-tab active'} onClick={() => setShowCancelledEnrollments(false)}>Activas</button>
-                <button type="button" className={showCancelledEnrollments ? 'group-picker-tab active' : 'group-picker-tab'} onClick={() => setShowCancelledEnrollments(true)}>Canceladas</button>
-              </div>
-            </div>
-          </div>
           <div className="enrollment-list">
             {enrollmentsLoading ? <p className="empty-state">Cargando inscripciones…</p> : enrollments.length === 0 ? (
               <div className="empty-state"><strong>Aún no hay inscripciones registradas.</strong><span>Cuando registres una, aparecerá aquí.</span></div>
             ) : (
               enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId
                 && (showCancelledEnrollments ? enrollment.estado === 'retirado' : enrollment.estado !== 'retirado')
-                && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').toLocaleLowerCase('es').includes(enrollmentSearch.trim().toLocaleLowerCase('es')))
+                && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es').includes(enrollmentSearch.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es')))
                 .map((enrollment) => (
                 <article className="enrollment-row" key={enrollment.id}>
                   <div className="enrollment-main">
@@ -3146,7 +3146,7 @@ export default function App() {
             )}
             {!enrollmentsLoading && enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId
               && (showCancelledEnrollments ? enrollment.estado === 'retirado' : enrollment.estado !== 'retirado')
-              && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').toLocaleLowerCase('es').includes(enrollmentSearch.trim().toLocaleLowerCase('es'))).length === 0
+              && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es').includes(enrollmentSearch.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es'))).length === 0
               && <p className="empty-state">{showCancelledEnrollments ? 'No hay inscripciones canceladas que coincidan con la búsqueda.' : 'No hay inscripciones activas que coincidan con la búsqueda.'}</p>}
           </div>
           {cancellationTarget && <div className="profile-card enrollment-cancellation-panel" role="dialog" aria-modal="true" aria-labelledby="cancel-enrollment-title">
