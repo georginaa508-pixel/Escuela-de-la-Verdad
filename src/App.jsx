@@ -396,7 +396,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           const person = participants.find(item => item.id === member.participante_id);
           const birthDate = person?.fecha_nacimiento ? new Date(person.fecha_nacimiento + 'T00:00:00').toLocaleDateString('es-HN') : '—';
           const type = member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante;
-          const bookNeed = member.tipo_integrante === 'joven' ? 'Sí' : '';
+          const bookNeed = member.tipo_integrante === 'joven' ? 'Sí' : 'No';
           return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.anio_escolar || '—')}</td><td>${bookNeed}</td></tr>`;
         }).join('') : '<tr><td colspan="7" class="empty">Sin integrantes asignados</td></tr>';
         return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-church"><col class="col-birth"><col class="col-school"><col class="col-book"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Iglesia</th><th>Fecha de nacimiento</th><th>Grado escolar</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
