@@ -70,7 +70,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('niveles').select('id,numero,nombre').order('numero'),
       supabase.from('grupos_estudio').select('id,ciclo_id,nivel_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
-      supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento,iglesia_id,tipo_participante,necesita_libro'),
+      supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento,iglesia_id,tipo_participante,necesita_libro,anio_escolar,sistema_educativo'),
       supabase.from('inscripciones').select('id,participante_id,ciclo_id,nivel_id,estado,tipo_inscripcion'),
       supabase.from('iglesias').select('id,nombre')
     ]);
@@ -366,6 +366,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           Integrante: member.nombre_integrante,
           'Asiste como': member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante,
           'Fecha de nacimiento': person?.fecha_nacimiento || '',
+          'Grado escolar': person?.anio_escolar || '',
           Iglesia: person?.iglesia || 'Iglesia no registrada',
         };
       });
@@ -396,9 +397,9 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           const birthDate = person?.fecha_nacimiento ? new Date(person.fecha_nacimiento + 'T00:00:00').toLocaleDateString('es-HN') : '—';
           const type = member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante;
           const bookNeed = person?.necesita_libro === true ? 'Sí' : person?.necesita_libro === false ? 'No' : '—';
-          return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td><td>${bookNeed}</td></tr>`;
-        }).join('') : '<tr><td colspan="6" class="empty">Sin integrantes asignados</td></tr>';
-        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-birth"><col class="col-church"><col class="col-book"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Fecha de nacimiento</th><th>Iglesia</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+          return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.anio_escolar || '—')}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td><td>${bookNeed}</td></tr>`;
+        }).join('') : '<tr><td colspan="7" class="empty">Sin integrantes asignados</td></tr>';
+        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-birth"><col class="col-school"><col class="col-church"><col class="col-book"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Fecha de nacimiento</th><th>Grado escolar</th><th>Iglesia</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
       }).join('');
       return `<section class="sex-section"><h2>${sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</h2>${groupCards}</section>`;
     }).join('');
@@ -409,7 +410,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       h3{font-size:12px;margin:0 0 7px;background:#f0f3f4;padding:8px}
       .preview-actions{display:flex;justify-content:flex-end;gap:10px;margin:0 0 18px}.preview-actions button{border:0;border-radius:6px;padding:10px 16px;background:#29483d;color:#fff;font-weight:600;cursor:pointer}.preview-actions .secondary{background:#e9eeeb;color:#29483d}
       .group{min-width:0;margin:0;break-inside:avoid;border:1px solid #d5dcdf;padding:8px}table{width:100%;table-layout:fixed;border-collapse:collapse}
-      .col-number{width:5%}.col-name{width:25%}.col-type{width:17%}.col-birth{width:18%}.col-church{width:20%}.col-book{width:15%}
+      .col-number{width:4%}.col-name{width:22%}.col-type{width:15%}.col-birth{width:16%}.col-school{width:12%}.col-church{width:17%}.col-book{width:14%}
       th,td{border:1px solid #cbd3d7;padding:6px;text-align:left;overflow-wrap:anywhere;vertical-align:top}th{background:#f7f8f8}
        .empty{text-align:center;color:#65737a;padding:10px}.sex-section{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;break-inside:auto}.sex-section h2{grid-column:1}
       @media(max-width:700px){.sex-section{grid-template-columns:1fr}}@media print{.preview-actions{display:none}.sex-section{grid-template-columns:minmax(0,1fr);break-before:page}.sex-section:first-of-type{break-before:auto}}
