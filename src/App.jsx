@@ -695,7 +695,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
       supabase.from('iglesias').select('id,nombre').order('nombre'),
       supabase.from('cabanas').select('id,ciclo_id,nombre,sexo,capacidad').order('nombre'),
       supabase.from('ninos_acompanantes').select('*').order('nombre_completo'),
-      supabase.from('inscripciones').select('ciclo_id,participante_id,estado')
+      supabase.from('inscripciones').select('ciclo_id,participante_id,estado,tipo_participacion')
     ]);
     const failed = [cycleResult,churchResult,cabinResult,childResult,enrollmentResult].find(result=>result.error);
     if (failed) setError('No se pudo cargar el registro de niños acompañantes. Verifica los permisos y vuelve a actualizar.');
@@ -713,7 +713,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
   const selectedCycle = cycles.find(item=>item.id===cycleId);
   const cycleChildren = children.filter(child=>child.ciclo_id===cycleId);
   const activeChildren = cycleChildren.filter(child=>child.activo!==false);
-  const enrolledPeople = new Set(enrollments.filter(item=>item.ciclo_id===cycleId&&item.estado!=='retirado').map(item=>item.participante_id));
+  const enrolledPeople = new Set(enrollments.filter(item=>item.ciclo_id===cycleId&&item.estado!=='retirado'&&item.tipo_participacion!=='no_asistio').map(item=>item.participante_id));
   const totalForMeals = enrolledPeople.size + activeChildren.length;
   const cycleCabins = cabanas.filter(cabin=>cabin.ciclo_id===cycleId);
 
