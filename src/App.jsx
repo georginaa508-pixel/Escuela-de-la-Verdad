@@ -61,8 +61,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [restoreScrollY, setRestoreScrollY] = useState(null);
-  const [editingGroupId, setEditingGroupId] = useState('');
-  const [editingGroupName, setEditingGroupName] = useState('');
+
 
   async function loadData() {
     setLoading(true);
@@ -269,16 +268,6 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setSaving(false);
   }
 
-  async function saveGroupName(group) {
-    const nextName = editingGroupName.trim();
-    if (!nextName || nextName === group.nombre) { setEditingGroupId(''); setEditingGroupName(''); return; }
-    setSaving(true); setError(''); setNotice('');
-    const result = await supabase.from('grupos_estudio').update({ nombre: nextName }).eq('id', group.id).eq('ciclo_id', cycleId).select('id').maybeSingle();
-    if (result.error || !result.data) setError('No se pudo cambiar el nombre del grupo. Verifica que no exista otro grupo con ese mismo nombre en el nivel y sexo.');
-    else { setNotice('Nombre del grupo actualizado.'); setEditingGroupId(''); setEditingGroupName(''); await loadData(); }
-    setSaving(false);
-  }
-
   async function addMember(group, selectedId = memberSelections[group.id]) {
     const participantId = selectedId;
     const person = candidatesFor(group).find(x => x.id === participantId);
@@ -428,9 +417,9 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
               });
             return <article className={`study-group-card ${group.sexo === 'F' ? 'sex-female' : 'sex-male'}`} key={group.id}>
               <div className="study-group-heading">
-                <div>{editingGroupId === group.id ? <input className="group-rename-input" aria-label="Nuevo nombre del grupo" value={editingGroupName} onChange={event=>setEditingGroupName(event.target.value)} onKeyDown={event=>{if(event.key==='Enter')saveGroupName(group);if(event.key==='Escape')setEditingGroupId('');}} /> : <h3>{group.nombre}</h3>}</div>
+                <div><span className="group-level-label">Nivel {group.nivel_numero} · {group.nivel_nombre}</span><h3>{group.nombre}</h3></div>
                 <span className="group-sex-label">{group.sexo === 'F' ? 'Femenino' : 'Masculino'}</span>
-                {canEdit && !group.historico && selectedCycle?.estado !== 'cerrado' && <span className="group-card-actions">{editingGroupId === group.id ? <><button className="text-button" type="button" onClick={()=>saveGroupName(group)} disabled={saving || !editingGroupName.trim()}>Guardar</button><button className="text-button" type="button" onClick={()=>setEditingGroupId('')} disabled={saving}>Cancelar</button></> : <button className="text-button" type="button" onClick={()=>{setEditingGroupId(group.id);setEditingGroupName(group.nombre);}} disabled={saving}>Renombrar</button>}<button className="text-button" type="button" onClick={()=>deleteGroup(group)} disabled={saving} title={members.length ? 'Primero quita a todos los integrantes' : 'Eliminar grupo'}>Eliminar</button></span>}
+                {canEdit && !group.historico && selectedCycle?.estado !== 'cerrado' && <button className="text-button" type="button" onClick={()=>deleteGroup(group)} disabled={saving} title={members.length ? 'Primero quita a todos los integrantes' : 'Eliminar grupo'}>Eliminar grupo</button>}
               </div>
               <div className="group-member-count">{members.length} integrantes · {members.filter(m=>m.tipo_integrante==='joven').length} jóvenes · {members.filter(m=>['servidor','entrenante'].includes(m.tipo_integrante)).length} servidores</div>
               <div className="group-member-list">
