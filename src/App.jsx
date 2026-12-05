@@ -1245,6 +1245,7 @@ export default function App() {
       { data: cycleData, error: cycleQueryError },
       { data: levelData, error: levelQueryError },
       { data: enrollmentData, error: enrollmentQueryError },
+      { data: enrollmentDayData, error: enrollmentDayQueryError },
     ] = await Promise.all([
       supabase.from('participantes')
         .select('id, codigo, nombre_completo, iglesia_id, tipo_participante, activo')
@@ -1259,9 +1260,10 @@ export default function App() {
       supabase.from('inscripciones')
         .select('id, participante_id, ciclo_id, nivel_id, estado, observaciones, tipo_inscripcion, tipo_participacion, created_at')
         .order('created_at', { ascending: false }),
+      supabase.from('inscripcion_dias').select('inscripcion_id, fecha, jornada'),
     ]);
 
-    if (participantQueryError || churchQueryError || cycleQueryError || levelQueryError || enrollmentQueryError) {
+    if (participantQueryError || churchQueryError || cycleQueryError || levelQueryError || enrollmentQueryError || enrollmentDayQueryError) {
       setEnrollmentError('No se pudieron consultar los datos de inscripciones. Revisa la conexión y los permisos de acceso.');
       setEnrollmentParticipants([]);
       setEnrollmentCycles([]);
@@ -1275,6 +1277,12 @@ export default function App() {
       }));
       const cycles = cycleData ?? [];
       const levels = levelData ?? [];
+      const daysByEnrollment = new Map();
+      (enrollmentDayData ?? []).forEach((day) => {
+        const existing = daysByEnrollment.get(day.inscripcion_id) || [];
+        existing.push(day);
+        daysByEnrollment.set(day.inscripcion_id, existing);
+      });
       const rows = (enrollmentData ?? []).map((enrollment) => {
         const participant = participantsWithChurch.find((item) => item.id === enrollment.participante_id);
         const cycle = cycles.find((item) => item.id === enrollment.ciclo_id);
@@ -1287,6 +1295,7 @@ export default function App() {
           anio: cycle?.anio ?? null,
           nivel: level?.nombre || 'Nivel no disponible',
           numeroNivel: level?.numero ?? null,
+          diasAsistencia: (daysByEnrollment.get(enrollment.id) || []).sort((a, b) => a.fecha.localeCompare(b.fecha)),
         };
       });
       setEnrollmentParticipants(participantsWithChurch);
@@ -2891,6 +2900,7 @@ export default function App() {
                     <strong>{enrollment.participante}</strong>
                     <span>{enrollment.codigo ? `${enrollment.codigo} · ` : ''}{enrollment.iglesia || 'Sin iglesia asignada'}</span>
                     <span>{enrollment.anio ?? 'Ciclo no disponible'} · {({ joven: 'Joven', servidor: 'Servidor', entrenante: 'Entrenante', mensajero: 'Mensajero', cocina: 'Cocina' })[enrollment.tipo_inscripcion] || 'Clasificación pendiente'}{['mensajero', 'cocina'].includes(enrollment.tipo_inscripcion) ? '' : ` · ${enrollment.nivel}`} · {(enrollment.estado || 'inscrito').replace('_', ' ')} · {enrollment.tipo_participacion === 'tiempo_completo' ? 'Tiempo completo' : enrollment.tipo_participacion === 'medio_tiempo' ? 'Tiempo parcial' : enrollment.tipo_participacion === 'no_asistio' ? 'No asistió' : ''}</span>
+                    {enrollment.diasAsistencia?.length > 0 && <small>Días: {enrollment.diasAsistencia.map((day) => `${formatCycleDate(day.fecha)} (${day.jornada === 'manana' ? 'mañana' : day.jornada === 'tarde' ? 'tarde' : 'día completo'})`).join(' · ')}</small>}
                   </div>
                 </article>
               ))
