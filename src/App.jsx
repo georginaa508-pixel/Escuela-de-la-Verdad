@@ -219,7 +219,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       setError('Este grupo todavía tiene integrantes. Primero quita a todos los integrantes y luego podrás eliminarlo.');
       return;
     }
-    if (!window.confirm(`¿Eliminar ${group.nombre} del Nivel ${group.nivel_numero} · ${group.nivel_nombre} (${group.sexo === 'F' ? 'Femenino' : 'Masculino'})? Esta acción no se puede deshacer.`)) return;
+    if (!window.confirm(`¿Eliminar ${group.nombre} del Nivel ${group.nivel_numero} · ${group.nivel_nombre} (${group.sexo === 'F' ? 'Hermanas' : 'Hermanos'})? Esta acción no se puede deshacer.`)) return;
     setSaving(true);
     setError('');
     setNotice('');
@@ -418,7 +418,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
             return <article className={`study-group-card ${group.sexo === 'F' ? 'sex-female' : 'sex-male'}`} key={group.id}>
               <div className="study-group-heading">
                 <div><span className="group-level-label">Nivel {group.nivel_numero} · {group.nivel_nombre}</span><h3>{group.nombre}</h3></div>
-                <span className="group-sex-label">{group.sexo === 'F' ? 'Femenino' : 'Masculino'}</span>
+                <span className="group-sex-label">{group.sexo === 'F' ? 'Hermanas' : 'Hermanos'}</span>
                 {canEdit && !group.historico && selectedCycle?.estado !== 'cerrado' && <button className="text-button" type="button" onClick={()=>deleteGroup(group)} disabled={saving} title={members.length ? 'Primero quita a todos los integrantes' : 'Eliminar grupo'}>Eliminar grupo</button>}
               </div>
               <div className="group-member-count">{members.length} integrantes · {members.filter(m=>m.tipo_integrante==='joven').length} jóvenes · {members.filter(m=>['servidor','entrenante'].includes(m.tipo_integrante)).length} servidores</div>
@@ -459,7 +459,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
               {levels.map(x=><option key={x.id} value={x.id}>Nivel {x.numero}</option>)}
             </select>
             <select aria-label="Sexo del nuevo grupo" value={newSex} onChange={e=>setNewSex(e.target.value)}>
-              <option value="F">Femenino</option><option value="M">Masculino</option>
+              <option value="F">Hermana</option><option value="M">Hermano</option>
             </select>
             <button className="primary-button" type="button" onClick={addGroup} disabled={saving || !cycleId || !newLevelId}>Agregar grupo</button>
           </div>
@@ -697,7 +697,7 @@ function VisitorDemo() {
                 {cycleGroups.map(group=><article className="visitor-group-card" key={group.grupo_id}>
                   <div><span>{group.anio} · Nivel {group.nivel_numero}</span><strong>{group.nivel_nombre}</strong></div>
                   <h3>{group.grupo_nombre}</h3>
-                  <p>{group.sexo === 'F' ? 'Femenino' : 'Masculino'} · {group.total_integrantes} integrantes</p>
+                  <p>{group.sexo === 'F' ? 'Hermanas' : 'Hermanos'} · {group.total_integrantes} integrantes</p>
                   <small>{group.total_jovenes} jóvenes · {group.total_servidores} servidores</small>
                   {group.historico && <em>Histórico 2025</em>}
                 </article>)}
@@ -1891,8 +1891,8 @@ export default function App() {
     cantidad: reportActiveParticipants.filter((person) => person.tipo_participante === type).length,
   })).filter((item) => item.cantidad > 0);
   const reportSexSummary = [
-    { sexo: 'Femenino', cantidad: reportActiveParticipants.filter((person) => person.sexo === 'F').length },
-    { sexo: 'Masculino', cantidad: reportActiveParticipants.filter((person) => person.sexo === 'M').length },
+    { sexo: 'Hermanas', cantidad: reportActiveParticipants.filter((person) => person.sexo === 'F').length },
+    { sexo: 'Hermanos', cantidad: reportActiveParticipants.filter((person) => person.sexo === 'M').length },
     { sexo: 'Sin dato', cantidad: reportActiveParticipants.filter((person) => !['F', 'M'].includes(person.sexo)).length },
   ].filter((item) => item.cantidad > 0);
   const reportSpecialDietParticipants = reportActiveParticipants
@@ -1928,7 +1928,7 @@ export default function App() {
         'Asiste como': person.tipo_participante || '',
         'Fecha de nacimiento': person.fecha_nacimiento || '',
         Edad: calculateAge(person.fecha_nacimiento) ?? '',
-        Sexo: person.sexo === 'F' ? 'Femenino' : person.sexo === 'M' ? 'Masculino' : '',
+        Sexo: person.sexo === 'F' ? 'Hermana' : person.sexo === 'M' ? 'Hermano' : '',
         Teléfono: person.telefono || '',
         'Sistema educativo': person.sistema_educativo || '',
         'Año escolar': person.anio_escolar || '',
@@ -1952,7 +1952,7 @@ export default function App() {
         'Asiste como': person.tipo_participante || '',
         Nivel: reportLevels.find((level) => level.id === enrollment?.nivel_id)?.nombre || '',
         'Estado de inscripción': enrollment?.estado || '',
-        Sexo: person.sexo === 'F' ? 'Femenino' : person.sexo === 'M' ? 'Masculino' : '',
+        Sexo: person.sexo === 'F' ? 'Hermana' : person.sexo === 'M' ? 'Hermano' : '',
         Teléfono: person.telefono || '',
       };
     });
@@ -3034,7 +3034,7 @@ export default function App() {
                     <div className="participant-field">
                       <label htmlFor="edit-participant-sex">Sexo *</label>
                       <select id="edit-participant-sex" value={selectedParticipant.sexo || ''} onChange={(event) => setSelectedParticipant({ ...selectedParticipant, sexo: event.target.value })} required>
-                        <option value="">Seleccionar</option><option value="F">F — Femenino</option><option value="M">M — Masculino</option>
+                        <option value="">Seleccionar</option><option value="F">F — Hermana</option><option value="M">M — Hermano</option>
                       </select>
                     </div>
                     <div className="participant-field">
@@ -3074,7 +3074,7 @@ export default function App() {
                   <dl>
                     <div><dt>Fecha de nacimiento</dt><dd>{selectedParticipant.fecha_nacimiento ? new Date(selectedParticipant.fecha_nacimiento + 'T00:00:00').toLocaleDateString('es-HN') : 'No registrada'}</dd></div>
                     <div><dt>Edad actual</dt><dd>{selectedParticipant.fecha_nacimiento ? `${calculateAge(selectedParticipant.fecha_nacimiento)} años` : 'No registrada'}</dd></div>
-                    <div><dt>Sexo</dt><dd>{selectedParticipant.sexo === 'F' ? 'Femenino' : selectedParticipant.sexo === 'M' ? 'Masculino' : 'No registrado'}</dd></div>
+                    <div><dt>Sexo</dt><dd>{selectedParticipant.sexo === 'F' ? 'Hermana' : selectedParticipant.sexo === 'M' ? 'Hermano' : 'No registrado'}</dd></div>
                     <div><dt>Asiste como</dt><dd>{({ joven: 'Joven', servidor: 'Servidor', entrenante: 'Entrenante', mensajero: 'Mensajero', cocina: 'Cocina' })[selectedParticipant.tipo_participante] || 'Pendiente de selección'}</dd></div>
                     {selectedParticipant.tipo_participante !== 'entrenante' && !['mensajero', 'cocina'].includes(selectedParticipant.tipo_participante) && <div><dt>Sistema educativo</dt><dd>{selectedParticipant.sistema_educativo === 'nacional' ? 'Nacional' : selectedParticipant.sistema_educativo === 'americano' ? 'Americano' : selectedParticipant.sistema_educativo === 'no_aplica' ? 'No aplica' : 'No registrado'}</dd></div>}
                     {!['mensajero', 'cocina'].includes(selectedParticipant.tipo_participante) && <div><dt>Año escolar (último completado)</dt><dd>{selectedParticipant.anio_escolar || 'No registrado'}</dd></div>}
@@ -3204,8 +3204,8 @@ export default function App() {
                                       <label htmlFor="participant-sex">Sexo *</label>
                                       <select id="participant-sex" value={participantSex} onChange={(event) => setParticipantSex(event.target.value)} required>
                                         <option value="">Seleccionar</option>
-                                        <option value="F">F — Femenino</option>
-                                        <option value="M">M — Masculino</option>
+                                        <option value="F">F — Hermana</option>
+                                        <option value="M">M — Hermano</option>
                                       </select>
                                     </div>
                                     <div className="participant-field">
