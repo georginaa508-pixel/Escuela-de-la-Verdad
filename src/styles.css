@@ -601,6 +601,18 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 .visitor-report-person-grid .visitor-table-head, .visitor-report-person-grid .visitor-table-row { min-width: 620px; }
 
 
+/* Organización de grupos agrupados por nivel */
+.study-group-level-list { display: grid; gap: 22px; margin-top: 16px; }
+.study-level-row { min-width: 0; padding: 14px; border: 1px solid #e0e6de; border-radius: 13px; background: #f8faf7; }
+.study-level-row-title { margin: 0 0 12px; color: #29483d; font-size: 14px; font-weight: 700; }
+.study-level-row .study-group-grid { margin: 0; }
+.study-group-card .group-card-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; flex-wrap: wrap; }
+.group-rename-input { width: min(100%, 220px); min-height: 34px; padding: 6px 9px; border: 1px solid #cbd9cf; border-radius: 7px; color: #29483d; font: inherit; font-size: 13px; }
+@media (max-width: 720px) {
+  .study-level-row { padding: 10px; }
+  .study-group-card .group-card-actions { justify-content: flex-start; }
+}
+
 /* Módulo Grupos de estudio */
 .group-create-panel { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 18px; margin: 18px 0; padding: 18px; border: 1px solid #e0e6de; border-radius: 12px; background: #fff; }
 .group-create-panel > div:first-child { display: grid; gap: 5px; }
