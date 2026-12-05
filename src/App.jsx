@@ -718,7 +718,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
   const cycleCabins = cabanas.filter(cabin=>cabin.ciclo_id===cycleId);
 
   async function addChild(event) {
-    event.preventDefault();
+    event?.preventDefault?.();
     if (!cycleId || !name.trim() || age==='' || Number(age)<0 || Number(age)>17 || !responsible.trim()) return;
     setSaving(true); setError(''); setNotice('');
     const controller = new AbortController();
@@ -791,7 +791,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
           <div className="participant-field"><label htmlFor="child-responsible">Padre, madre o servidor responsable *</label><input id="child-responsible" value={responsible} onChange={event=>setResponsible(event.target.value)} placeholder="Nombre de la persona responsable" maxLength={180} required/></div>
           <div className="participant-field"><label htmlFor="child-cabin">Cabaña (opcional)</label><select id="child-cabin" value={cabanaId} onChange={event=>setCabanaId(event.target.value)}><option value="">Pendiente de asignar</option>{cycleCabins.filter(cabin=>cabin.sexo===sex).map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre} · {cabin.sexo==='F'?'Hermanas':'Hermanos'}</option>)}</select></div>
         </div>
-        <button className="primary-button" type="submit" disabled={saving||!name.trim()||age===''||Number(age)<0||Number(age)>17||!responsible.trim()||selectedCycle?.estado==='cerrado'}>{saving?'Guardando…':'Agregar niño'}</button>
+        <button className="primary-button" type="button" onClick={() => addChild()} disabled={saving||!name.trim()||age===''||Number(age)<0||Number(age)>17||!responsible.trim()||selectedCycle?.estado==='cerrado'}>{saving?'Guardando…':'Agregar niño'}</button>
       </form>}
       <div className="participant-list">
         <div className="finance-toolbar"><label htmlFor="child-search">Buscar</label><input id="child-search" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Nombre del niño o responsable"/><span className="field-hint">{visibleChildren.length} registros</span></div>
