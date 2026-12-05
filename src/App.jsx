@@ -726,7 +726,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
     const timeoutId = setTimeout(() => controller.abort(), 20000);
     try {
       const result = await supabase.from('ninos_acompanantes').insert({
-        ciclo_id:cycleId,nombre_completo:name.trim(),edad:Number(age),sexo,
+        ciclo_id:cycleId,nombre_completo:name.trim(),edad:Number(age),sexo:sex,
         iglesia_id:churchId||null,responsable_nombre:responsible.trim(),cabana_id:cabanaId||null
       }).abortSignal(controller.signal);
       if (result.error) {
