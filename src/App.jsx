@@ -2491,8 +2491,16 @@ export default function App() {
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
           <div className="section-heading"><div><p className="eyebrow">CONSULTAS Y RESÚMENES</p><h2>Reportes</h2><p className="work-intro">Consulta la participación, distribución por localidad, nivel y grupos del ciclo.</p></div><span className="module-count">{reportCycle?.anio || 'Ciclo'}</span></div>
+          <nav className="report-shortcuts" aria-label="Tipos de reportes">
+            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-participantes')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Participantes</strong><span>Listado, filtros y resumen general</span></button>
+            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-iglesias')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Iglesias</strong><span>Inscritos por localidad</span></button>
+            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-grupos')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Grupos</strong><span>Integrantes por nivel y sexo</span></button>
+            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-finanzas')?.scrollIntoView({behavior:'smooth',block:'start'})} disabled={profile?.rol === 'consulta'}><strong>Finanzas</strong><span>Cuotas, abonos, ingresos y gastos</span></button>
+            <div className="report-shortcut report-shortcut-pending"><strong>Cabañas</strong><span>Reporte de asignaciones en preparación</span></div>
+            <div className="report-shortcut report-shortcut-pending"><strong>Asistencia</strong><span>Reporte de llegada en preparación</span></div>
+          </nav>
           {['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
-            <section className="profile-card finance-records report-print-area">
+            <section id="report-participantes" className="profile-card finance-records report-print-area">
               <p className="eyebrow">LISTADO DE INSCRITOS</p>
               <p className="work-intro">Selecciona uno o varios criterios. El listado y la hoja «Listado filtrado» del Excel mostrarán únicamente las coincidencias.</p>
               <div className="participant-fields">
@@ -2608,7 +2616,7 @@ export default function App() {
                     )}
                   </section>
                 )}
-                <section className="profile-card finance-records groups-print-area">
+                <section id="report-grupos" className="profile-card finance-records groups-print-area">
                   <div className="report-breakdown-heading">
                     <div><p className="eyebrow">GRUPOS DE ESTUDIO · {reportCycle?.anio}</p><p className="field-hint">{reportCycleStudyGroups.length} grupos · {reportCycleStudyGroups.reduce((sum,g)=>sum+(g.grupo_estudio_integrantes||[]).length,0)} integrantes</p></div>
                     <button className="text-button" type="button" onClick={() => { document.body.classList.add('printing-study-groups'); window.print(); window.setTimeout(() => document.body.classList.remove('printing-study-groups'), 1000); }} disabled={!reportCycleStudyGroups.length}>Imprimir grupos</button>
@@ -2641,7 +2649,7 @@ export default function App() {
                   {reportEnrollmentStatusSummary.length === 0 ? <p className="empty-state">No hay inscripciones para mostrar.</p> : reportEnrollmentStatusSummary.map((item) => <article className="finance-record-row" key={item.estado}><strong>{item.estado}</strong><strong>{item.cantidad}</strong></article>)}
                 </section>
               </>}
-              {profile?.rol !== 'consulta' && <section className="profile-card finance-records"><p className="eyebrow">RESUMEN FINANCIERO · {reportCycle?.anio}</p>
+              {profile?.rol !== 'consulta' && <section id="report-finanzas" className="profile-card finance-records"><p className="eyebrow">RESUMEN FINANCIERO · {reportCycle?.anio}</p>
                 <div className="finance-summary-grid">
                   <article className="finance-summary-card"><span>Cuotas asignadas</span><strong>L {reportTotalFees.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
                   <article className="finance-summary-card"><span>Abonos recibidos</span><strong>L {reportTotalPaid.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
