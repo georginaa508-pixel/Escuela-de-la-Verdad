@@ -840,3 +840,43 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 .group-move-controls select { max-width:100%; min-width:150px; padding:7px 9px; border:1px solid #dce6dc; border-radius:8px; background:#fff; color:#29483d; font:inherit; font-size:10px; }
 .group-picker-empty { margin:8px 2px; color:#89958d; font-size:11px; text-align:center; }
 @media (max-width:420px) { .group-picker-person { align-items:flex-start; } .group-picker-add { padding:7px; } }
+
+
+/* Navegación de reportes */
+.report-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 24px;
+}
+.report-shortcut {
+  display: flex;
+  min-height: 76px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 15px 17px;
+  border: 1px solid var(--border, #dce4df);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: var(--text, #173b35);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+button.report-shortcut:hover:not(:disabled) {
+  border-color: #8eaa9b;
+  background: #f6faf7;
+}
+.report-shortcut strong { font-size: 14px; font-weight: 700; }
+.report-shortcut span { color: var(--muted, #687780); font-size: 12px; line-height: 1.4; }
+.report-shortcut:disabled { opacity: .55; cursor: not-allowed; }
+.report-shortcut-pending { background: #f8f9f8; border-style: dashed; cursor: default; }
+#report-participantes, #report-iglesias, #report-grupos, #report-finanzas { scroll-margin-top: 22px; }
+@media (max-width: 520px) {
+  .report-shortcuts { gap: 9px; }
+  .report-shortcut { min-height: 82px; padding: 12px; }
+  .report-shortcut strong { font-size: 13px; }
+  .report-shortcut span { font-size: 11px; }
+}
