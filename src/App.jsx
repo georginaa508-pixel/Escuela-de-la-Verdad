@@ -395,9 +395,10 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           const person = participants.find(item => item.id === member.participante_id);
           const birthDate = person?.fecha_nacimiento ? new Date(person.fecha_nacimiento + 'T00:00:00').toLocaleDateString('es-HN') : '—';
           const type = member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante;
-          return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td></tr>`;
-        }).join('') : '<tr><td colspan="5" class="empty">Sin integrantes asignados</td></tr>';
-        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-age"><col class="col-church"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Fecha de nacimiento</th><th>Iglesia</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+          const bookNeed = person?.necesita_libro === true ? 'Sí' : person?.necesita_libro === false ? 'No' : '—';
+          return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td><td>${bookNeed}</td></tr>`;
+        }).join('') : '<tr><td colspan="6" class="empty">Sin integrantes asignados</td></tr>';
+        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-birth"><col class="col-church"><col class="col-book"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Fecha de nacimiento</th><th>Iglesia</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
       }).join('');
       return `<section class="sex-section"><h2>${sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</h2>${groupCards}</section>`;
     }).join('');
@@ -408,7 +409,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       h3{font-size:12px;margin:0 0 7px;background:#f0f3f4;padding:8px}
       .preview-actions{display:flex;justify-content:flex-end;gap:10px;margin:0 0 18px}.preview-actions button{border:0;border-radius:6px;padding:10px 16px;background:#29483d;color:#fff;font-weight:600;cursor:pointer}.preview-actions .secondary{background:#e9eeeb;color:#29483d}
       .group{min-width:0;margin:0;break-inside:avoid;border:1px solid #d5dcdf;padding:8px}table{width:100%;table-layout:fixed;border-collapse:collapse}
-      .col-number{width:6%}.col-name{width:30%}.col-type{width:20%}.col-age{width:20%}.col-church{width:24%}
+      .col-number{width:5%}.col-name{width:25%}.col-type{width:17%}.col-birth{width:18%}.col-church{width:20%}.col-book{width:15%}
       th,td{border:1px solid #cbd3d7;padding:6px;text-align:left;overflow-wrap:anywhere;vertical-align:top}th{background:#f7f8f8}
        .empty{text-align:center;color:#65737a;padding:10px}.sex-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;break-inside:auto}.sex-section h2{grid-column:1/-1}
       @media(max-width:700px){.sex-section{grid-template-columns:1fr}}@media print{.preview-actions{display:none}.sex-section{grid-template-columns:repeat(2,minmax(0,1fr));break-before:page}.sex-section:first-of-type{break-before:auto}}
