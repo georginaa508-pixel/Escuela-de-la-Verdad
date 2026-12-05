@@ -1114,3 +1114,44 @@ html {
   .church-management-row { padding: 9px 10px; }
   .church-responsible-form { grid-template-columns: 1fr; }
 }
+
+/* Numeración automática de los resultados visibles en listas y filtros */
+.participant-list { counter-reset: visible-result; }
+.participant-list > .participant-row { display: flex; align-items: center; gap: 10px; }
+.participant-list > .participant-row::before,
+.enrollment-choice-list > .enrollment-choice::before,
+.group-picker-list > .group-picker-person::before,
+.report-filtered-list-scroll > .finance-record-row::before,
+.finance-records > .finance-record-row::before,
+.report-summary-scroll > .report-summary-row::before {
+  counter-increment: visible-result;
+  content: counter(visible-result) ".";
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  flex: 0 0 24px;
+  color: #71847a;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding-top: 1px;
+}
+.enrollment-choice-list,
+.group-picker-list,
+.report-filtered-list-scroll,
+.report-summary-scroll,
+.finance-records {
+  counter-reset: visible-result;
+}
+.report-filtered-list-scroll > .finance-record-row,
+.finance-records > .finance-record-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.report-summary-scroll > .report-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
