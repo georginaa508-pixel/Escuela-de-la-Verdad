@@ -721,13 +721,28 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
     event.preventDefault();
     if (!cycleId || !name.trim() || age==='' || Number(age)<0 || Number(age)>17 || !responsible.trim()) return;
     setSaving(true); setError(''); setNotice('');
-    const result = await supabase.from('ninos_acompanantes').insert({
-      ciclo_id:cycleId,nombre_completo:name.trim(),edad:Number(age),sexo,
-      iglesia_id:churchId||null,responsable_nombre:responsible.trim(),cabana_id:cabanaId||null
-    });
-    if (result.error) setError(result.error.message?.includes('capacidad')?'La cabaña seleccionada ya no tiene espacio suficiente.':result.error.message?.includes('mismo sexo')?'Selecciona una cabaña del mismo sexo.':'No se pudo registrar al niño. Revisa los datos e inténtalo de nuevo.');
-    else {setName('');setAge('');setSex('F');setChurchId('');setResponsible('');setCabanaId('');setNotice('Niño acompañante registrado.');await loadData();}
-    setSaving(false);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    try {
+      const result = await supabase.from('ninos_acompanantes').insert({
+        ciclo_id:cycleId,nombre_completo:name.trim(),edad:Number(age),sexo,
+        iglesia_id:churchId||null,responsable_nombre:responsible.trim(),cabana_id:cabanaId||null
+      }).abortSignal(controller.signal);
+      if (result.error) {
+        const message = result.error.message || '';
+        setError(message.includes('capacity')||message.includes('capacidad')?'La cabaña seleccionada ya no tiene espacio suficiente.':message.includes('mismo sexo')?'Selecciona una cabaña del mismo sexo.':`No se pudo registrar al niño: ${message}`);
+      } else {
+        setName('');setAge('');setSex('F');setChurchId('');setResponsible('');setCabanaId('');
+        setNotice('Niño registrado correctamente.');
+        setSaving(false);
+        await loadData();
+      }
+    } catch (err) {
+      setError(controller.signal.aborted?'La solicitud tardó más de 20 segundos y se canceló. Revisa tu conexión e inténtalo de nuevo.':(err?.message || 'No se pudo completar el registro. Revisa tu conexión e inténtalo de nuevo.'));
+    } finally {
+      clearTimeout(timeoutId);
+      setSaving(false);
+    }
   }
 
   async function updateChildCabin(child,nextCabanaId) {
