@@ -1187,3 +1187,41 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
+
+
+/* Filtros de Participantes: distribución ordenada en varias filas */
+.participant-filters {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+}
+.participant-filters label {
+  white-space: nowrap;
+}
+.participant-filters input,
+.participant-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+}
+.participant-filters select {
+  min-width: 0;
+}
+.participant-filters .text-button {
+  grid-column: 4;
+  justify-self: end;
+  margin-left: 0;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .participant-filters {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+  }
+  .participant-filters .text-button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
