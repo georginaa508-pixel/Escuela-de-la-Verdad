@@ -892,3 +892,16 @@ button.report-shortcut:hover:not(:disabled) {
   .report-shortcut strong { font-size: 13px; }
   .report-shortcut span { font-size: 11px; }
 }
+
+
+.report-export-all {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: -8px 0 22px;
+}
+.report-export-all > span {
+  color: var(--muted, #687780);
+  font-size: 12px;
+}
