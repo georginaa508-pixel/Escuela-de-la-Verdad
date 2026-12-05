@@ -2033,7 +2033,7 @@ export default function App() {
     { sexo: 'Sin dato', cantidad: reportActiveParticipants.filter((person) => !['F', 'M'].includes(person.sexo)).length },
   ].filter((item) => item.cantidad > 0);
   const reportSpecialDietParticipants = reportActiveParticipants
-    .filter((person) => reportEnrollmentByParticipant.has(person.id) && person.dieta_especial?.trim())
+    .filter((person) => reportEnrollmentByParticipant.has(person.id) && person.dieta_especial?.trim() && !/^ninguna$/i.test(person.dieta_especial.trim()))
     .map((person) => ({
       nombre: person.nombre_completo,
       localidad: reportChurches.find((church) => church.id === person.iglesia_id)?.nombre || 'Sin localidad',
@@ -2683,6 +2683,7 @@ export default function App() {
             <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-participantes')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Participantes</strong><span>Listado, filtros y resumen general</span></button>
             <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-iglesias')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Iglesias</strong><span>Inscritos por localidad</span></button>
             <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-grupos')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Grupos</strong><span>Integrantes por nivel y sexo</span></button>
+            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-dietas')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Dietas</strong><span>Restricciones e indicaciones para cocina</span></button>
             <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-finanzas')?.scrollIntoView({behavior:'smooth',block:'start'})} disabled={profile?.rol === 'consulta'}><strong>Finanzas</strong><span>Cuotas, abonos, ingresos y gastos</span></button>
             <div className="report-shortcut report-shortcut-pending"><strong>Cabañas</strong><span>Reporte de asignaciones en preparación</span></div>
             <div className="report-shortcut report-shortcut-pending"><strong>Asistencia</strong><span>Reporte de llegada en preparación</span></div>
@@ -2832,7 +2833,7 @@ export default function App() {
                     {reportSexSummary.length === 0 ? <p className="empty-state">No hay datos para mostrar.</p> : reportSexSummary.map((item) => <article className="finance-record-row" key={item.sexo}><strong>{item.sexo}</strong><strong>{item.cantidad}</strong></article>)}
                   </section>
                 </div>
-                <section className="profile-card finance-records"><p className="eyebrow">PARTICIPANTES CON DIETA ESPECIAL · {reportSpecialDietParticipants.length}</p>
+                <section id="report-dietas" className="profile-card finance-records report-print-area"><div className="report-breakdown-heading"><p className="eyebrow">REPORTE PARA COCINA · DIETAS Y RESTRICCIONES · {reportSpecialDietParticipants.length}</p>{reportPreviewButtons('report-dietas', 'Reporte de dietas para cocina')}</div>
                   {reportSpecialDietParticipants.length === 0 ? <p className="empty-state">No hay participantes inscritos en este año con dieta especial registrada.</p> : reportSpecialDietParticipants.map((person, index) => <article className="finance-record-row" key={person.nombre + person.localidad + index}>
                     <div><strong>{person.nombre}</strong><p className="work-intro">{person.localidad} · {person.tipo}</p><span>{person.indicacion}</span></div>
                   </article>)}
