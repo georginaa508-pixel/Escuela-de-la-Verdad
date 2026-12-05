@@ -2632,7 +2632,7 @@ export default function App() {
                     {reportCycleStudyGroups.map(group => {
                       const members = [...(group.grupo_estudio_integrantes||[])].sort((a,b)=>{ const aServer=['servidor','entrenante'].includes(a.tipo_integrante)?0:1; const bServer=['servidor','entrenante'].includes(b.tipo_integrante)?0:1; return aServer-bServer || (a.nombre_integrante||'').localeCompare(b.nombre_integrante||'','es'); });
                       return <article className="study-groups-report-item" key={group.id}>
-                        <div><strong>{group.nivel_numero}. {group.nivel_nombre} · {group.nombre}</strong><span>{group.sexo==='F'?'Femenino':'Masculino'}{group.historico?' · Histórico':''}</span></div>
+                        <div><strong>{group.nivel_numero}. {group.nivel_nombre} · {group.nombre}</strong><span>{group.sexo==='F'?'Hermanas':'Hermanos'}{group.historico?' · Histórico':''}</span></div>
                         <small>{members.length} integrantes</small>
                         <ol>{members.map(member=><li key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante==='entrenante'?'Entrenante · servidor':member.tipo_integrante})</span></li>)}</ol>
                       </article>;
