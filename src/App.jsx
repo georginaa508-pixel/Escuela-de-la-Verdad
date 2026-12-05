@@ -338,7 +338,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     const groupRows = orderedGroups.map(group => {
       const members = group.grupo_estudio_integrantes || [];
       return {
-        Ciclo: selectedCycle?.anio || '',
+        'Ciclo escolar': selectedCycle?.anio || '',
         Nivel: group.nivel_numero,
         'Nombre del nivel': group.nivel_nombre,
         Sexo: group.sexo === 'F' ? 'Hermanas' : 'Hermanos',
@@ -358,14 +358,14 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       return members.map(member => {
         const person = participants.find(item => item.id === member.participante_id);
         return {
-          Ciclo: selectedCycle?.anio || '',
+          'Ciclo escolar': selectedCycle?.anio || '',
           Nivel: group.nivel_numero,
           'Nombre del nivel': group.nivel_nombre,
           Sexo: group.sexo === 'F' ? 'Hermana' : 'Hermano',
           Grupo: group.nombre,
           Integrante: member.nombre_integrante,
           'Asiste como': member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante,
-          Edad: person ? calculateAge(person.fecha_nacimiento) ?? '' : '',
+          'Fecha de nacimiento': person?.fecha_nacimiento || '',
           Iglesia: person?.iglesia || 'Iglesia no registrada',
         };
       });
