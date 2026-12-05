@@ -358,7 +358,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       if (!sexGroups.length) return '';
       const groupCards = sexGroups.map(group => {
         const members = [...(group.grupo_estudio_integrantes || [])].sort((a,b) =>
-          (a.nombre_integrante || '').localeCompare(b.nombre_integrante || '', 'es')
+          (['servidor','entrenante'].includes(a.tipo_integrante)?0:1)-(['servidor','entrenante'].includes(b.tipo_integrante)?0:1) || (a.nombre_integrante || '').localeCompare(b.nombre_integrante || '', 'es')
         );
         const rows = members.length ? members.map((member,index) => {
           const person = participants.find(item => item.id === member.participante_id);
