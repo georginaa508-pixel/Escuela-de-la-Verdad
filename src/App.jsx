@@ -333,6 +333,48 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setSaving(false);
   }
 
+  function exportGroups() {
+    const workbook = XLSX.utils.book_new();
+    const groupRows = orderedGroups.map(group => {
+      const members = group.grupo_estudio_integrantes || [];
+      return {
+        Ciclo: selectedCycle?.anio || '',
+        Nivel: group.nivel_numero,
+        'Nombre del nivel': group.nivel_nombre,
+        Sexo: group.sexo === 'F' ? 'Hermanas' : 'Hermanos',
+        Grupo: group.nombre,
+        'Total integrantes': members.length,
+        Jóvenes: members.filter(member => member.tipo_integrante === 'joven').length,
+        Servidores: members.filter(member => ['servidor', 'entrenante'].includes(member.tipo_integrante)).length,
+        Histórico: group.historico ? 'Sí' : 'No',
+      };
+    });
+    const memberRows = orderedGroups.flatMap(group => {
+      const members = [...(group.grupo_estudio_integrantes || [])].sort((a,b) =>
+        (['servidor','entrenante'].includes(a.tipo_integrante) ? 0 : 1) -
+        (['servidor','entrenante'].includes(b.tipo_integrante) ? 0 : 1) ||
+        (a.nombre_integrante || '').localeCompare(b.nombre_integrante || '', 'es')
+      );
+      return members.map(member => {
+        const person = participants.find(item => item.id === member.participante_id);
+        return {
+          Ciclo: selectedCycle?.anio || '',
+          Nivel: group.nivel_numero,
+          'Nombre del nivel': group.nivel_nombre,
+          Sexo: group.sexo === 'F' ? 'Hermana' : 'Hermano',
+          Grupo: group.nombre,
+          Integrante: member.nombre_integrante,
+          'Asiste como': member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante,
+          Edad: person ? calculateAge(person.fecha_nacimiento) ?? '' : '',
+          Iglesia: person?.iglesia || 'Iglesia no registrada',
+        };
+      });
+    });
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(groupRows), 'Grupos');
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(memberRows), 'Integrantes');
+    XLSX.writeFile(workbook, `Grupos_Escuela_de_la_Verdad_${selectedCycle?.anio || 'ciclo'}.xlsx`);
+  }
+
   function printGroups() {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
@@ -390,7 +432,8 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
             {cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}
           </select>
           <button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button>
-          <button className="primary-button" type="button" onClick={printGroups} disabled={!cycleGroups.length}>Imprimir grupos</button>
+          <button className="primary-button" type="button" onClick={exportGroups} disabled={!cycleGroups.length}>Exportar grupos a Excel</button>
+          <button className="text-button" type="button" onClick={printGroups} disabled={!cycleGroups.length}>Imprimir grupos</button>
         </div>
 
         {selectedCycle?.anio === 2026 && <p className="group-guidance">Se prepararon grupos femeninos y masculinos para los seis niveles. La distribución de referencia es de 4 jóvenes y 2 servidores por grupo; no es un límite obligatorio. Los entrenantes cuentan como servidores.</p>}
