@@ -466,11 +466,11 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
               </div>
               <div className="group-member-count">{members.length} integrantes · {members.filter(m=>m.tipo_integrante==='joven').length} jóvenes · {members.filter(m=>['servidor','entrenante'].includes(m.tipo_integrante)).length} servidores</div>
               <div className="group-member-list">
-                {members.map(member=>{
+                {members.map((member,index)=>{
                   const person = participants.find(item=>item.id===member.participante_id);
                   const age = person ? calculateAge(person.fecha_nacimiento) : null;
                   return <div className="group-member-row" key={member.id}>
-                    <span><strong>{member.nombre_integrante}</strong><small>{member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante}</small><small>{age == null ? 'Edad no registrada' : `${age} años`} · {person?.iglesia || 'Iglesia no registrada'}</small></span>
+                    <span><strong><span className="group-member-number">{index + 1}.</span> {member.nombre_integrante}</strong><small>{member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante}</small><small>{age == null ? 'Edad no registrada' : `${age} años`} · {person?.iglesia || 'Iglesia no registrada'}</small></span>
                     {canEdit && !group.historico && <button className="text-button" type="button" onClick={()=>removeMember(member)} disabled={saving}>Quitar</button>}
                   </div>;
                 })}
