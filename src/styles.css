@@ -1095,3 +1095,22 @@ html {
     max-width: 100%;
   }
 }
+
+
+/* Ajuste compacto del directorio de iglesias */
+.church-management-row { padding: 9px 14px; }
+.church-management-main { gap: 6px !important; }
+.church-title-line { gap: 6px; }
+.church-participant-count { font-size: 11px; line-height: 1.25; }
+.church-responsibles { gap: 5px; padding: 8px 10px; }
+.church-responsibles > strong { font-size: 11px; }
+.church-responsible-row { gap: 8px; font-size: 11px; line-height: 1.25; }
+.church-responsibles small { font-size: 10px; }
+.church-responsible-form { gap: 6px; margin-top: 2px; }
+.church-responsible-form input, .church-form-row input { min-height: 34px; padding: 0 9px; font-size: 11px; }
+.church-management-row .text-button { padding: 3px 5px; font-size: 10px; }
+.church-management-row .primary-button { min-height: 34px; padding: 0 12px; font-size: 11px; }
+@media (max-width: 700px) {
+  .church-management-row { padding: 9px 10px; }
+  .church-responsible-form { grid-template-columns: 1fr; }
+}
