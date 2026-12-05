@@ -456,15 +456,15 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
         </div>
 
         {selectedCycle?.anio === 2026 && <p className="group-guidance">Se prepararon grupos femeninos y masculinos para los seis niveles. La distribución de referencia es de 4 jóvenes y 2 servidores por grupo; no es un límite obligatorio. Los entrenantes cuentan como servidores.</p>}
-        <div className="group-guidance"><strong>Control de libros del año:</strong> {Array.from(new Set(cycleGroups.flatMap(g => (g.grupo_estudio_integrantes || []).map(m => m.participante_id).filter(Boolean)))).filter(id => participants.find(p => p.id === id)?.necesita_libro).length} necesitan libro · {Array.from(new Set(cycleGroups.flatMap(g => (g.grupo_estudio_integrantes || []).map(m => m.participante_id).filter(Boolean)))).filter(id => participants.some(p => p.id === id && p.necesita_libro === false)).length} no necesitan libro.</div>
+        {(() => { const annualBookMembers = Array.from(new Map(cycleGroups.flatMap(g => (g.grupo_estudio_integrantes || []).filter(m => m.participante_id)).map(m => [m.participante_id, m])).values()); const needsBookCount = annualBookMembers.filter(m => m.tipo_integrante === 'joven').length; const noBookCount = annualBookMembers.filter(m => m.tipo_integrante !== 'joven').length; return <div className="group-guidance"><strong>Control de libros del año:</strong> {needsBookCount} necesitan libro · {noBookCount} no necesitan libro.</div>; })()}
         <div className="study-group-level-list">
           {groupsByLevel.map(levelGroup => <section className="study-level-row" key={levelGroup.id}>
             <h3 className="study-level-row-title">Nivel {levelGroup.numero} · {levelGroup.nombre}</h3>
             <div className="study-group-grid">
           {levelGroup.groups.map(group=>{
             const members = group.grupo_estudio_integrantes || [];
-            const membersNeedingBooks = members.filter(member => participants.find(person => person.id === member.participante_id)?.necesita_libro === true).length;
-            const membersNotNeedingBooks = members.filter(member => participants.find(person => person.id === member.participante_id)?.necesita_libro === false).length;
+            const membersNeedingBooks = members.filter(member => member.tipo_integrante === 'joven').length;
+            const membersNotNeedingBooks = members.filter(member => member.tipo_integrante !== 'joven').length;
             const candidates = group.historico ? [] : candidatesFor(group);
             const youngCandidates = candidates.filter(person => person.tipo === 'joven');
             const serverCandidates = candidates.filter(person => ['servidor','entrenante'].includes(person.tipo));
