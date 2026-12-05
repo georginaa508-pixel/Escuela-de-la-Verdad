@@ -70,7 +70,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('niveles').select('id,numero,nombre').order('numero'),
       supabase.from('grupos_estudio').select('id,ciclo_id,nivel_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
-      supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento,iglesia_id,tipo_participante'),
+      supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento,iglesia_id,tipo_participante,necesita_libro'),
       supabase.from('inscripciones').select('id,participante_id,ciclo_id,nivel_id,estado,tipo_inscripcion'),
       supabase.from('iglesias').select('id,nombre')
     ]);
@@ -411,8 +411,8 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       .group{min-width:0;margin:0;break-inside:avoid;border:1px solid #d5dcdf;padding:8px}table{width:100%;table-layout:fixed;border-collapse:collapse}
       .col-number{width:5%}.col-name{width:25%}.col-type{width:17%}.col-birth{width:18%}.col-church{width:20%}.col-book{width:15%}
       th,td{border:1px solid #cbd3d7;padding:6px;text-align:left;overflow-wrap:anywhere;vertical-align:top}th{background:#f7f8f8}
-       .empty{text-align:center;color:#65737a;padding:10px}.sex-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;break-inside:auto}.sex-section h2{grid-column:1/-1}
-      @media(max-width:700px){.sex-section{grid-template-columns:1fr}}@media print{.preview-actions{display:none}.sex-section{grid-template-columns:repeat(2,minmax(0,1fr));break-before:page}.sex-section:first-of-type{break-before:auto}}
+       .empty{text-align:center;color:#65737a;padding:10px}.sex-section{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;break-inside:auto}.sex-section h2{grid-column:1}
+      @media(max-width:700px){.sex-section{grid-template-columns:1fr}}@media print{.preview-actions{display:none}.sex-section{grid-template-columns:minmax(0,1fr);break-before:page}.sex-section:first-of-type{break-before:auto}}
     </style></head><body><div class="preview-actions"><button class="secondary" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close();if(!window.closed&&document.referrer)window.location.replace(document.referrer);}else if(document.referrer){window.location.replace(document.referrer);}else{window.close();}">Volver</button><button onclick="window.print()">Imprimir grupos</button></div><h1>Escuela de la Verdad</h1><p class="subtitle">Grupos de estudio · Ciclo ${escapeHtml(selectedCycle?.anio || '')}</p>${sexSections || '<p>No hay grupos registrados para este ciclo.</p>'}</body></html>`);
     printWindow.document.close();
     printWindow.focus();
