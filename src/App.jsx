@@ -2727,8 +2727,8 @@ export default function App() {
                             </div>
                           </div>
                         )) : (
-                          <table className="report-data-table"><thead><tr><th>Nombre completo</th><th>Nivel</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
-                            {reportBreakdownRows.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{reportLevels.find((level) => level.id === person.enrollment.nivel_id)?.nombre || 'Sin nivel'}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
+                          <table className="report-data-table"><thead><tr><th>N.º</th><th>Nombre completo</th><th>Nivel</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
+                            {reportBreakdownRows.map((person, index) => <tr key={person.id}><td>{index + 1}</td><td>{person.nombre_completo}</td><td>{reportLevels.find((level) => level.id === person.enrollment.nivel_id)?.nombre || 'Sin nivel'}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
                           </tbody></table>
                         )}
                       </div>
