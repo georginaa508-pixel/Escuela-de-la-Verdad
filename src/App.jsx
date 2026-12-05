@@ -365,9 +365,9 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           Grupo: group.nombre,
           Integrante: member.nombre_integrante,
           'Asiste como': member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante,
+          Iglesia: person?.iglesia || 'Iglesia no registrada',
           'Fecha de nacimiento': person?.fecha_nacimiento || '',
           'Grado escolar': person?.anio_escolar || '',
-          Iglesia: person?.iglesia || 'Iglesia no registrada',
         };
       });
     });
@@ -397,9 +397,9 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           const birthDate = person?.fecha_nacimiento ? new Date(person.fecha_nacimiento + 'T00:00:00').toLocaleDateString('es-HN') : '—';
           const type = member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante;
           const bookNeed = person?.necesita_libro === true ? 'Sí' : person?.necesita_libro === false ? 'No' : '—';
-          return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.anio_escolar || '—')}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td><td>${bookNeed}</td></tr>`;
+          return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.anio_escolar || '—')}</td><td>${bookNeed}</td></tr>`;
         }).join('') : '<tr><td colspan="7" class="empty">Sin integrantes asignados</td></tr>';
-        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-birth"><col class="col-school"><col class="col-church"><col class="col-book"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Fecha de nacimiento</th><th>Grado escolar</th><th>Iglesia</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-church"><col class="col-birth"><col class="col-school"><col class="col-book"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Iglesia</th><th>Fecha de nacimiento</th><th>Grado escolar</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
       }).join('');
       return `<section class="sex-section"><h2>${sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</h2>${groupCards}</section>`;
     }).join('');
