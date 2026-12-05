@@ -13,6 +13,18 @@ const modules = [
   { number: '08', title: 'Reportes', description: 'Consultas y resúmenes para coordinación.' },
 ];
 
+function formatLevelName(value) {
+  const key = String(value || '').trim().toLocaleLowerCase('es');
+  if (key === 'la vida') return 'La Vida';
+  if (key === 'los dos espíritus') return 'Los Dos Espíritus';
+  return value || '';
+}
+
+function formatParticipantType(value) {
+  const labels = { joven: 'Joven', servidor: 'Servidor', entrenante: 'Entrenante', mensajero: 'Mensajero', cocina: 'Cocina' };
+  return labels[value] || value || '—';
+}
+
 function getCycleDates(startDate, endDate) {
   if (!startDate || !endDate) return [];
   const dates = [];
@@ -146,7 +158,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setNotice('');
     const result = await supabase.from('grupos_estudio').insert({
       ciclo_id: cycleId, nivel_id: level.id, nivel_numero: level.numero,
-      nivel_nombre: level.nombre, sexo: newSex, nombre: 'Grupo ' + provisionalNumber,
+      nivel_nombre: formatLevelName(level.nombre), sexo: newSex, nombre: 'Grupo ' + provisionalNumber,
       numero: provisionalNumber, historico: false
     }).select('id').single();
 
@@ -219,7 +231,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       setError('Este grupo todavía tiene integrantes. Primero quita a todos los integrantes y luego podrás eliminarlo.');
       return;
     }
-    if (!window.confirm(`¿Eliminar ${group.nombre} del Nivel ${group.nivel_numero} · ${group.nivel_nombre} (${group.sexo === 'F' ? 'Hermanas' : 'Hermanos'})? Esta acción no se puede deshacer.`)) return;
+    if (!window.confirm(`¿Eliminar ${group.nombre} del Nivel ${group.nivel_numero} · ${formatLevelName(group.nivel_nombre)} (${group.sexo === 'F' ? 'Hermanas' : 'Hermanos'})? Esta acción no se puede deshacer.`)) return;
     setSaving(true);
     setError('');
     setNotice('');
@@ -340,7 +352,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       return {
         'Año': selectedCycle?.anio || '',
         Nivel: group.nivel_numero,
-        'Nombre del nivel': group.nivel_nombre,
+        'Nombre del nivel': formatLevelName(group.nivel_nombre),
         Sexo: group.sexo === 'F' ? 'Hermanas' : 'Hermanos',
         Grupo: group.nombre,
         'Total integrantes': members.length,
@@ -360,11 +372,11 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
         return {
           'Año': selectedCycle?.anio || '',
           Nivel: group.nivel_numero,
-          'Nombre del nivel': group.nivel_nombre,
+          'Nombre del nivel': formatLevelName(group.nivel_nombre),
           Sexo: group.sexo === 'F' ? 'Hermana' : 'Hermano',
           Grupo: group.nombre,
           Integrante: member.nombre_integrante,
-          'Asiste como': member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante,
+          'Asiste como': member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante),
           Iglesia: person?.iglesia || 'Iglesia no registrada',
           'Fecha de nacimiento': person?.fecha_nacimiento || '',
           'Grado escolar': person?.anio_escolar || '',
@@ -395,11 +407,11 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
         const rows = members.length ? members.map((member,index) => {
           const person = participants.find(item => item.id === member.participante_id);
           const birthDate = person?.fecha_nacimiento ? new Date(person.fecha_nacimiento + 'T00:00:00').toLocaleDateString('es-HN') : '—';
-          const type = member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante;
+          const type = member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante);
           const bookNeed = member.tipo_integrante === 'joven' ? 'Sí' : 'No';
           return `<tr><td>${index + 1}</td><td>${escapeHtml(member.nombre_integrante)}</td><td>${escapeHtml(type)}</td><td>${escapeHtml(person?.iglesia || 'Iglesia no registrada')}</td><td>${escapeHtml(birthDate)}</td><td>${escapeHtml(person?.anio_escolar || '—')}</td><td>${bookNeed}</td></tr>`;
         }).join('') : '<tr><td colspan="7" class="empty">Sin integrantes asignados</td></tr>';
-        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(group.nivel_nombre)} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-church"><col class="col-birth"><col class="col-school"><col class="col-book"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Iglesia</th><th>Fecha de nacimiento</th><th>Grado escolar</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+        return `<article class="group"><h3>Nivel ${escapeHtml(group.nivel_numero)} · ${escapeHtml(formatLevelName(group.nivel_nombre))} — ${escapeHtml(group.nombre)}</h3><table><colgroup><col class="col-number"><col class="col-name"><col class="col-type"><col class="col-church"><col class="col-birth"><col class="col-school"><col class="col-book"></colgroup><thead><tr><th>#</th><th>Nombre</th><th>Asiste como</th><th>Iglesia</th><th>Fecha de nacimiento</th><th>Grado escolar</th><th>¿Necesita libro?</th></tr></thead><tbody>${rows}</tbody></table></article>`;
       }).join('');
       return `<section class="sex-section"><h2>${sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</h2>${groupCards}</section>`;
     }).join('');
@@ -470,7 +482,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
               });
             return <article className={`study-group-card ${group.sexo === 'F' ? 'sex-female' : 'sex-male'}`} key={group.id}>
               <div className="study-group-heading">
-                <div><span className="group-level-label">Nivel {group.nivel_numero} · {group.nivel_nombre}</span><h3>{group.nombre}</h3></div>
+                <div><span className="group-level-label">Nivel {group.nivel_numero} · {formatLevelName(group.nivel_nombre)}</span><h3>{group.nombre}</h3></div>
                 <span className="group-sex-label">{group.sexo === 'F' ? 'Hermanas' : 'Hermanos'}</span>
                 {canEdit && !group.historico && selectedCycle?.estado !== 'cerrado' && <button className="text-button" type="button" onClick={()=>deleteGroup(group)} disabled={saving} title={members.length ? 'Primero quita a todos los integrantes' : 'Eliminar grupo'}>Eliminar grupo</button>}
               </div>
@@ -481,7 +493,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
                   const person = participants.find(item=>item.id===member.participante_id);
                   const age = person ? calculateAge(person.fecha_nacimiento) : null;
                   return <div className="group-member-row" key={member.id}>
-                    <span><strong><span className="group-member-number">{index + 1}.</span> {member.nombre_integrante}</strong><small>{member.tipo_integrante === 'entrenante' ? 'Entrenante · servidor' : member.tipo_integrante}</small><small>{age == null ? 'Edad no registrada' : `${age} años`} · {person?.iglesia || 'Iglesia no registrada'}</small></span>
+                    <span><strong><span className="group-member-number">{index + 1}.</span> {member.nombre_integrante}</strong><small>{member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante)}</small><small>{age == null ? 'Edad no registrada' : `${age} años`} · {person?.iglesia || 'Iglesia no registrada'}</small></span>
                     {canEdit && !group.historico && <button className="text-button" type="button" onClick={()=>removeMember(member)} disabled={saving}>Quitar</button>}
                   </div>;
                 })}
@@ -495,7 +507,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
                 </div>
                 <div className="group-picker-search"><span aria-hidden="true">⌕</span><input aria-label={activePicker === 'joven' ? 'Buscar joven' : 'Buscar servidor'} placeholder={activePicker === 'joven' ? 'Buscar joven…' : 'Buscar servidor…'} value={memberSearch[group.id] || ''} onChange={e=>setMemberSearch(current=>({...current,[group.id]:e.target.value}))}/></div>
                 <div className="group-picker-list">
-                  {visibleCandidates.map(person=><div className="group-picker-person" key={person.id}><span className="group-picker-person-info"><span className="group-picker-name-line"><strong>{person.nombre_completo}</strong>{activePicker === 'servidor' && <span className={person.nivelId == null ? 'group-assignment-tag wildcard' : 'group-assignment-tag'}>{person.nivelId == null ? 'Comodín' : `N${levels.find(level=>level.id===person.nivelId)?.numero || ''}`}</span>}</span><small>{person.tipo === 'entrenante' ? 'Entrenante · servidor' : person.tipo === 'joven' ? 'Joven' : 'Servidor'} · {calculateAge(person.fecha_nacimiento) == null ? 'Edad no registrada' : `${calculateAge(person.fecha_nacimiento)} años`} · {person.iglesia || 'Sin iglesia asignada'}</small>{activePicker === 'servidor' && movingServer?.personId === person.id && <span className="group-move-controls"><select aria-label={person.nivelId == null ? `Asignar nivel a ${person.nombre_completo}` : `Nuevo nivel para ${person.nombre_completo}`} value={movingServer.targetLevelId} onChange={event=>setMovingServer(current=>({...current,targetLevelId:event.target.value}))}><option value="">Seleccionar nivel</option>{levels.map(level=><option key={level.id} value={level.id} disabled={level.id===person.nivelId}>Nivel {level.numero} · {level.nombre}</option>)}</select><button className="group-picker-add" type="button" onClick={()=>moveServer(person,movingServer.targetLevelId)} disabled={saving || !movingServer.targetLevelId || movingServer.targetLevelId===person.nivelId}>Confirmar</button><button className="text-button" type="button" onClick={()=>setMovingServer(null)} disabled={saving}>Cancelar</button></span>}</span><span className="group-picker-actions"><button className="group-picker-add" type="button" onClick={()=>addMember(group,person.id)} disabled={saving}>＋ Agregar</button>{activePicker === 'servidor' && canEdit && selectedCycle?.estado !== 'cerrado' && <button className="text-button" type="button" onClick={()=>setMovingServer(current=>current?.personId===person.id ? null : ({personId:person.id,targetLevelId:person.nivelId ? '' : group.nivel_id}))} disabled={saving}>{movingServer?.personId===person.id ? 'Cerrar' : person.nivelId == null ? 'Asignar nivel…' : 'Mover a…'}</button>}</span></div>)}
+                  {visibleCandidates.map(person=><div className="group-picker-person" key={person.id}><span className="group-picker-person-info"><span className="group-picker-name-line"><strong>{person.nombre_completo}</strong>{activePicker === 'servidor' && <span className={person.nivelId == null ? 'group-assignment-tag wildcard' : 'group-assignment-tag'}>{person.nivelId == null ? 'Comodín' : `N${levels.find(level=>level.id===person.nivelId)?.numero || ''}`}</span>}</span><small>{person.tipo === 'entrenante' ? 'Entrenante · Servidor' : person.tipo === 'joven' ? 'Joven' : 'Servidor'} · {calculateAge(person.fecha_nacimiento) == null ? 'Edad no registrada' : `${calculateAge(person.fecha_nacimiento)} años`} · {person.iglesia || 'Sin iglesia asignada'}</small>{activePicker === 'servidor' && movingServer?.personId === person.id && <span className="group-move-controls"><select aria-label={person.nivelId == null ? `Asignar nivel a ${person.nombre_completo}` : `Nuevo nivel para ${person.nombre_completo}`} value={movingServer.targetLevelId} onChange={event=>setMovingServer(current=>({...current,targetLevelId:event.target.value}))}><option value="">Seleccionar nivel</option>{levels.map(level=><option key={level.id} value={level.id} disabled={level.id===person.nivelId}>Nivel {level.numero} · {formatLevelName(level.nombre)}</option>)}</select><button className="group-picker-add" type="button" onClick={()=>moveServer(person,movingServer.targetLevelId)} disabled={saving || !movingServer.targetLevelId || movingServer.targetLevelId===person.nivelId}>Confirmar</button><button className="text-button" type="button" onClick={()=>setMovingServer(null)} disabled={saving}>Cancelar</button></span>}</span><span className="group-picker-actions"><button className="group-picker-add" type="button" onClick={()=>addMember(group,person.id)} disabled={saving}>＋ Agregar</button>{activePicker === 'servidor' && canEdit && selectedCycle?.estado !== 'cerrado' && <button className="text-button" type="button" onClick={()=>setMovingServer(current=>current?.personId===person.id ? null : ({personId:person.id,targetLevelId:person.nivelId ? '' : group.nivel_id}))} disabled={saving}>{movingServer?.personId===person.id ? 'Cerrar' : person.nivelId == null ? 'Asignar nivel…' : 'Mover a…'}</button>}</span></div>)}
                   {!visibleCandidates.length && <p className="group-picker-empty">{(activePicker === 'joven' ? youngCandidates : serverCandidates).length ? 'No hay coincidencias con esa búsqueda.' : activePicker === 'joven' ? 'No hay jóvenes disponibles de este nivel y sexo.' : 'No hay servidores disponibles de este nivel y sexo.'}</p>}
                 </div>
               </div>}
@@ -731,7 +743,7 @@ function VisitorDemo() {
               <p className="visitor-lead">{cycleParticipantIds.size} participantes inscritos en {selectedYear}. Busca por nombre, iglesia o tipo.</p>
               <input className="visitor-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar participante o iglesia…" />
               <div className="visitor-table visitor-scroll-table"><div className="visitor-table-head visitor-participant-grid"><span>Nombre</span><span>Iglesia</span><span>Asiste como</span></div>
-                {filteredPeople.map(x=><div className="visitor-table-row visitor-participant-grid" key={x.id}><span>{x.nombre_completo}</span><span>{x.iglesia||'—'}</span><span>{x.tipo_participante||'—'}</span></div>)}
+                {filteredPeople.map(x=><div className="visitor-table-row visitor-participant-grid" key={x.id}><span>{x.nombre_completo}</span><span>{x.iglesia||'—'}</span><span>{formatParticipantType(x.tipo_participante)}</span></div>)}
                 {!filteredPeople.length&&<div className="visitor-empty">No se encontraron participantes.</div>}
               </div><p className="visitor-disclaimer">Se omiten teléfonos, fechas de nacimiento y datos de salud.</p>
             </>}
@@ -749,7 +761,7 @@ function VisitorDemo() {
               <p className="visitor-lead">Consulta histórica y estructura general de los grupos por nivel y sexo. Los nombres de integrantes se reservan para Coordinación General.</p>
               <div className="visitor-group-grid">
                 {cycleGroups.map(group=><article className="visitor-group-card" key={group.grupo_id}>
-                  <div><span>{group.anio} · Nivel {group.nivel_numero}</span><strong>{group.nivel_nombre}</strong></div>
+                  <div><span>{group.anio} · Nivel {group.nivel_numero}</span><strong>{formatLevelName(group.nivel_nombre)}</strong></div>
                   <h3>{group.grupo_nombre}</h3>
                   <p>{group.sexo === 'F' ? 'Hermanas' : 'Hermanos'} · {group.total_integrantes} integrantes</p>
                   <small>{group.total_jovenes} jóvenes · {group.total_servidores} servidores</small>
@@ -792,7 +804,7 @@ function VisitorDemo() {
                   return grouped.map(locality=><div key={locality} className="visitor-report-group">
                     {reportSelection.type==='nivel' && <h3>{locality}</h3>}
                     <div className="visitor-table visitor-report-scroll"><div className="visitor-table-head visitor-report-person-grid"><span>Nombre completo</span><span>{reportSelection.type==='nivel'?'Localidad':'Nivel'}</span><span>Asiste como</span><span>Estado</span></div>
-                      {selectedRows.filter(y=>reportSelection.type==='nivel'?(y.iglesia||'Sin localidad')===locality:true).map(y=><div className="visitor-table-row visitor-report-person-grid" key={y.id}><span>{y.nombre_completo}</span><span>{reportSelection.type==='nivel'?(y.iglesia||'—'):(y.nivel?y.nivel_numero+'. '+y.nivel:'Sin nivel')}</span><span>{y.tipo_inscripcion||'—'}</span><span>{y.estado||'—'}</span></div>)}
+                      {selectedRows.filter(y=>reportSelection.type==='nivel'?(y.iglesia||'Sin localidad')===locality:true).map(y=><div className="visitor-table-row visitor-report-person-grid" key={y.id}><span>{y.nombre_completo}</span><span>{reportSelection.type==='nivel'?(y.iglesia||'—'):(y.nivel?y.nivel_numero+'. '+formatLevelName(y.nivel):'Sin nivel')}</span><span>{formatParticipantType(y.tipo_inscripcion)}</span><span>{y.estado||'—'}</span></div>)}
                     </div>
                   </div>);
                 })()}
@@ -1903,7 +1915,7 @@ export default function App() {
     inscritos: reportCycleEnrollments.filter((item) => reportParticipants.find((person) => person.id === item.participante_id)?.iglesia_id === church.id).length,
   })).filter((item) => item.participantes || item.inscritos);
   const reportLevelSummary = reportLevels.map((level) => ({
-    nivel: level.nombre,
+    nivel: formatLevelName(level.nombre),
     cantidad: reportCycleEnrollments.filter((item) => item.nivel_id === level.id).length,
   })).filter((item) => item.cantidad > 0);
   const reportBreakdownLevel = reportBreakdown.type === 'nivel'
@@ -2051,7 +2063,7 @@ export default function App() {
     }
     const studyGroupRows = reportCycleStudyGroups.flatMap((group) =>
       (group.grupo_estudio_integrantes || []).map((member) => ({
-        Nivel: group.nivel_nombre || '',
+        Nivel: formatLevelName(group.nivel_nombre) || '',
         Grupo: group.nombre || '',
         Sexo: group.sexo === 'F' ? 'Hermana' : group.sexo === 'M' ? 'Hermano' : '',
         Integrante: member.nombre_integrante || '',
@@ -2620,7 +2632,7 @@ export default function App() {
                 <div className="participant-field"><label htmlFor="report-filter-level">Nivel</label>
                   <select id="report-filter-level" value={reportFilterLevel} onChange={(event) => setReportFilterLevel(event.target.value)}>
                     <option value="todos">Todos los niveles</option>
-                    {reportLevels.map((level) => <option key={level.id} value={level.id}>{level.nombre}</option>)}
+                    {reportLevels.map((level) => <option key={level.id} value={level.id}>{formatLevelName(level.nombre)}</option>)}
                     <option value="sin-nivel">Sin nivel</option>
                   </select>
                 </div>
@@ -2646,7 +2658,7 @@ export default function App() {
                   {reportFilteredParticipants.map((person) => {
                     const enrollment = reportEnrollmentByParticipant.get(person.id);
                     return <article className="finance-record-row" key={person.id}>
-                      <div><strong>{person.nombre_completo}</strong><span>{reportChurches.find((church) => church.id === person.iglesia_id)?.nombre || 'Sin localidad'} · {person.tipo_participante || 'Sin tipo'}</span></div>
+                      <div><strong>{person.nombre_completo}</strong><span>{reportChurches.find((church) => church.id === person.iglesia_id)?.nombre || 'Sin localidad'} · {formatParticipantType(person.tipo_participante)}</span></div>
                       <div><strong>{reportLevels.find((level) => level.id === enrollment?.nivel_id)?.nombre || 'Sin nivel'}</strong><span>{enrollment?.estado?.replaceAll('_', ' ') || ''}</span></div>
                     </article>;
                   })}
@@ -2710,13 +2722,13 @@ export default function App() {
                             <h4>{group.nombre} <span>{group.people.length}</span></h4>
                             <div className="report-table-inner">
                               <table className="report-data-table"><thead><tr><th>Nombre completo</th><th>Localidad</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
-                                {group.people.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{group.nombre}</td><td>{person.tipo_participante || '—'}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
+                                {group.people.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{group.nombre}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
                               </tbody></table>
                             </div>
                           </div>
                         )) : (
                           <table className="report-data-table"><thead><tr><th>Nombre completo</th><th>Nivel</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
-                            {reportBreakdownRows.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{reportLevels.find((level) => level.id === person.enrollment.nivel_id)?.nombre || 'Sin nivel'}</td><td>{person.tipo_participante || '—'}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
+                            {reportBreakdownRows.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{reportLevels.find((level) => level.id === person.enrollment.nivel_id)?.nombre || 'Sin nivel'}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
                           </tbody></table>
                         )}
                       </div>
@@ -2732,9 +2744,9 @@ export default function App() {
                     {reportCycleStudyGroups.map(group => {
                       const members = [...(group.grupo_estudio_integrantes||[])].sort((a,b)=>{ const aServer=['servidor','entrenante'].includes(a.tipo_integrante)?0:1; const bServer=['servidor','entrenante'].includes(b.tipo_integrante)?0:1; return aServer-bServer || (a.nombre_integrante||'').localeCompare(b.nombre_integrante||'','es'); });
                       return <article className="study-groups-report-item" key={group.id}>
-                        <div><strong>{group.nivel_numero}. {group.nivel_nombre} · {group.nombre}</strong><span>{group.sexo==='F'?'Hermanas':'Hermanos'}{group.historico?' · Histórico':''}</span></div>
+                        <div><strong>{group.nivel_numero}. {formatLevelName(group.nivel_nombre)} · {group.nombre}</strong><span>{group.sexo==='F'?'Hermanas':'Hermanos'}{group.historico?' · Histórico':''}</span></div>
                         <small>{members.length} integrantes</small>
-                        <ol>{members.map(member=><li key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante==='entrenante'?'Entrenante · servidor':member.tipo_integrante})</span></li>)}</ol>
+                        <ol>{members.map(member=><li key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante==='entrenante'?'Entrenante · Servidor':formatParticipantType(member.tipo_integrante)})</span></li>)}</ol>
                       </article>;
                     })}
                   </div>}
@@ -2923,7 +2935,7 @@ export default function App() {
                                 <label htmlFor={`initial-level-${participant.id}`}>Nivel inicial confirmado *</label>
                                 <select id={`initial-level-${participant.id}`} value={enrollmentInitialLevels[participant.id] || ''} onChange={(event) => setEnrollmentInitialLevels((current) => ({ ...current, [participant.id]: event.target.value }))} required>
                                   <option value="">Seleccionar nivel</option>
-                                  {enrollmentLevels.filter((level) => level.activo).map((level) => <option key={level.id} value={level.id}>{level.nombre}</option>)}
+                                  {enrollmentLevels.filter((level) => level.activo).map((level) => <option key={level.id} value={level.id}>{formatLevelName(level.nombre)}</option>)}
                                 </select>
                               </div>
                             </div>
@@ -2938,7 +2950,7 @@ export default function App() {
                                 required
                               >
                                 <option value="">Seleccionar nivel</option>
-                                {enrollmentLevels.filter((level) => level.activo).map((level) => <option key={level.id} value={level.id}>{level.nombre}</option>)}
+                                {enrollmentLevels.filter((level) => level.activo).map((level) => <option key={level.id} value={level.id}>{formatLevelName(level.nombre)}</option>)}
                               </select>
                             </div>
                           )}
