@@ -528,6 +528,30 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 .report-summary-row span { display: grid; gap: 4px; min-width: 0; }
 .report-summary-row small { color: var(--muted, #687780); font-size: 12px; }
 .report-summary-row > strong { white-space: nowrap; }
+/* Reporte por localidad: filas compactas para captura en escritorio */
+@media (min-width: 761px) {
+  .report-breakdown-card .report-table-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .report-breakdown-card .report-data-table {
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  .report-breakdown-card .report-data-table th,
+  .report-breakdown-card .report-data-table td {
+    padding: 4px 9px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .report-breakdown-card .report-breakdown-heading {
+    margin-bottom: 6px;
+  }
+  .report-breakdown-card .report-breakdown-group h4 {
+    padding: 6px 9px 4px;
+  }
+}
 .report-breakdown-card { min-width: 0; }
 .report-breakdown-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
 .report-breakdown-heading h3 { margin: 4px 0; }
