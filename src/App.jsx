@@ -429,7 +429,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       .empty{text-align:center;color:#65737a;padding:10px}.sex-section{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;break-inside:auto}.sex-section h2{grid-column:1}
       @media(max-width:700px){body{padding:0 2px;font-size:10px}h1{font-size:17px}.subtitle{margin-bottom:12px}.group{padding:1px}h3{font-size:10px;padding:5px}th,td{font-size:7px;padding:3px 1px;line-height:1.15;letter-spacing:-.2px}.sex-section{grid-template-columns:1fr;gap:8px}}
       @page{size:landscape;margin:10mm}@media print{.preview-actions{display:none}.sex-section{grid-template-columns:minmax(0,1fr);break-before:page}.sex-section:first-of-type{break-before:auto}.group{overflow:visible;width:100%}table{display:table;width:100%;min-width:0;table-layout:auto}colgroup{display:table-column-group}thead{display:table-header-group}tbody{display:table-row-group}tbody tr{display:table-row;border:0;padding:0;margin:0}th,td{white-space:nowrap;overflow-wrap:normal;word-break:keep-all;hyphens:none}tbody td{display:table-cell;border:1px solid #cbd3d7;padding:4px;font-size:9px;line-height:1.2}tbody td::before{content:none!important}tbody td:nth-child(1){display:table-cell}tbody td:nth-child(2){font-size:9px;font-weight:normal}}
-    </style></head><body><div class="preview-actions"><button class="secondary" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close();if(!window.closed&&document.referrer)window.location.replace(document.referrer);}else if(document.referrer){window.location.replace(document.referrer);}else{window.close();}">Volver</button><button onclick="window.print()">Imprimir grupos</button></div><h1>Escuela de la Verdad</h1><p class="subtitle">Grupos de estudio · Año ${escapeHtml(selectedCycle?.anio || '')}</p>${sexSections || '<p>No hay grupos registrados para este año.</p>'}</body></html>`);
+    </style></head><body><div class="preview-actions"><button class="secondary" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close();if(!window.closed&&document.referrer)window.location.replace(document.referrer);}else if(document.referrer){window.location.replace(document.referrer);}else{window.close();}">Volver</button><button onclick="window.print()">Guardar como PDF</button></div><h1>Escuela de la Verdad</h1><p class="subtitle">Grupos de estudio · Año ${escapeHtml(selectedCycle?.anio || '')}</p>${sexSections || '<p>No hay grupos registrados para este año.</p>'}</body></html>`);
     printWindow.document.close();
     printWindow.focus();
     if (autoPrint) printWindow.setTimeout(() => printWindow.print(), 500);
@@ -452,7 +452,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           </select>
           <button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button>
           <button className="primary-button" type="button" onClick={() => printGroups(false)} disabled={!cycleGroups.length}>Vista previa</button>
-          <button className="primary-button" type="button" onClick={() => printGroups(true)} disabled={!cycleGroups.length}>Imprimir grupos</button>
+          <button className="primary-button" type="button" onClick={() => printGroups(true)} disabled={!cycleGroups.length}>Exportar PDF</button>
         </div>
 
         {selectedCycle?.anio === 2026 && <p className="group-guidance">Se prepararon grupos femeninos y masculinos para los seis niveles. La distribución de referencia es de 4 jóvenes y 2 servidores por grupo; no es un límite obligatorio. Los entrenantes cuentan como servidores.</p>}
@@ -1999,7 +1999,7 @@ export default function App() {
       .preview-actions button.secondary{background:#e9eeeb;color:#29483d}
       .preview-document{max-width:1100px;margin:0 auto}
       @media print{body{padding:0!important}.preview-actions{display:none!important}.preview-document{max-width:none}}
-    </style></head><body><div class="preview-actions"><button class="secondary" onclick="window.close()">Cerrar vista previa</button><button onclick="window.print()">Imprimir</button></div><main class="preview-document">${reportContent.outerHTML}</main></body></html>`);
+    </style></head><body><div class="preview-actions"><button class="secondary" onclick="window.close()">Cerrar vista previa</button><button onclick="window.print()">Guardar como PDF</button></div><main class="preview-document">${reportContent.outerHTML}</main></body></html>`);
     previewWindow.document.close();
     previewWindow.focus();
     if (autoPrint) previewWindow.setTimeout(() => previewWindow.print(), 500);
@@ -2008,7 +2008,7 @@ export default function App() {
   function reportPreviewButtons(sectionId, title) {
     return <div className="report-preview-actions">
       <button className="text-button" type="button" onClick={() => openReportPreview(sectionId, title, false)}>Vista previa</button>
-      <button className="text-button" type="button" onClick={() => openReportPreview(sectionId, title, true)}>Imprimir</button>
+      <button className="text-button" type="button" onClick={() => openReportPreview(sectionId, title, true)}>Exportar PDF</button>
     </div>;
   }
 
