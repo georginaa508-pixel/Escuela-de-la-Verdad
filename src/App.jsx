@@ -782,7 +782,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
         <article><span>Pendientes de cabaña</span><strong>{activeChildren.filter(child=>!child.cabana_id).length}</strong></article>
         <article><span>Total estimado para alimentación</span><strong>{totalForMeals}</strong><small>{enrolledPeople.size} inscritos + {activeChildren.length} niños</small></article>
       </div>
-      {canEdit&&selectedCycle?.estado!=='cerrado'&&<form className="profile-card cabin-form" onSubmit={addChild}>
+      {canEdit&&selectedCycle?.estado!=='cerrado'&&<div className="profile-card cabin-form">
         <p className="eyebrow">NUEVO REGISTRO</p><h3>Agregar niño</h3>
         <div className="participant-fields">
           <div className="participant-field"><label htmlFor="child-name">Nombre completo *</label><input id="child-name" value={name} onChange={event=>setName(event.target.value)} placeholder="Nombre y apellidos" maxLength={180} required/></div>
@@ -792,8 +792,8 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
           <div className="participant-field"><label htmlFor="child-responsible">Padre, madre o servidor responsable *</label><input id="child-responsible" value={responsible} onChange={event=>setResponsible(event.target.value)} placeholder="Nombre de la persona responsable" maxLength={180} required/></div>
           <div className="participant-field"><label htmlFor="child-cabin">Cabaña (opcional)</label><select id="child-cabin" value={cabanaId} onChange={event=>setCabanaId(event.target.value)}><option value="">Pendiente de asignar</option>{cycleCabins.filter(cabin=>cabin.sexo===sex).map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre} · {cabin.sexo==='F'?'Hermanas':'Hermanos'}</option>)}</select></div>
         </div>
-        <button className="primary-button" type="submit" disabled={saving||!cycleId||!name.trim()||age===''||Number(age)<0||Number(age)>17||!responsible.trim()||selectedCycle?.estado==='cerrado'}>{saving?'Guardando…':'Agregar niño'}</button>
-      </form>}
+        <button className="primary-button" type="button" onClick={addChild} disabled={saving||!cycleId||!name.trim()||age===''||Number(age)<0||Number(age)>17||!responsible.trim()||selectedCycle?.estado==='cerrado'}>{saving?'Guardando…':'Agregar niño'}</button>
+      </div>}
       <div className="participant-list">
         <div className="finance-toolbar"><label htmlFor="child-search">Buscar</label><input id="child-search" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Nombre del niño o responsable"/><span className="field-hint">{visibleChildren.length} registros</span></div>
         {visibleChildren.length===0?<p className="empty-state">Todavía no hay niños acompañantes registrados para este año.</p>:visibleChildren.map(child=><article className="participant-row" key={child.id}>
