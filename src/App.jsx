@@ -1966,6 +1966,19 @@ export default function App() {
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportEnrollmentStatusSummary), 'Estado inscripciones');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportSpecialDietParticipants.map((person) => ({ Participante: person.nombre, Localidad: person.localidad, 'Asiste como': person.tipo, 'Dieta especial': person.indicacion }))), 'Dieta especial');
     }
+    const studyGroupRows = reportCycleStudyGroups.flatMap((group) =>
+      (group.grupo_estudio_integrantes || []).map((member) => ({
+        Nivel: group.nivel_nombre || '',
+        Grupo: group.nombre || '',
+        Sexo: group.sexo === 'F' ? 'Hermana' : group.sexo === 'M' ? 'Hermano' : '',
+        Integrante: member.nombre_integrante || '',
+        'Tipo de integrante': member.tipo_integrante || '',
+        Histórico: group.historico ? 'Sí' : 'No',
+      }))
+    );
+    if (profile?.rol === 'coordinacion_general' || profile?.rol === 'consulta') {
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(studyGroupRows), 'Integrantes grupos');
+    }
     const financeRows = [
       { Concepto: 'Cuotas asignadas', Monto: reportTotalFees },
       { Concepto: 'Abonos recibidos', Monto: reportTotalPaid },
@@ -2506,6 +2519,10 @@ export default function App() {
             <div className="report-shortcut report-shortcut-pending"><strong>Cabañas</strong><span>Reporte de asignaciones en preparación</span></div>
             <div className="report-shortcut report-shortcut-pending"><strong>Asistencia</strong><span>Reporte de llegada en preparación</span></div>
           </nav>
+          <div className="report-export-all">
+            <button type="button" className="primary-button" onClick={exportReports} disabled={reportLoading || !reportCycleId}>Exportar todos los reportes a Excel</button>
+            <span>Descarga en un solo archivo los listados y resúmenes disponibles del ciclo.</span>
+          </div>
           {['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
             <section id="report-participantes" className="profile-card finance-records report-print-area">
               <p className="eyebrow">LISTADO DE INSCRITOS</p>
