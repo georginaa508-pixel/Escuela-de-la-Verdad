@@ -992,3 +992,82 @@ html {
     font-size: 14px;
   }
 }
+
+
+/* Corrección uniforme de tablas en móvil: sin superposición ni desplazamiento lateral */
+@media (max-width: 760px) {
+  .report-table-scroll,
+  .report-table-inner,
+  .visitor-scroll-table,
+  .visitor-report-scroll {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    min-width: 0;
+    overflow: hidden !important;
+  }
+
+  .report-data-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed;
+    font-size: clamp(9px, 2.7vw, 11px);
+  }
+
+  .report-data-table th,
+  .report-data-table td {
+    min-width: 0;
+    max-width: 0;
+    padding: 8px 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap !important;
+    overflow-wrap: normal;
+    word-break: normal;
+    line-height: 1.25;
+  }
+
+  .visitor-table-head,
+  .visitor-table-row {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important;
+    gap: 5px;
+    padding: 10px 7px;
+    font-size: 10px;
+  }
+
+  .visitor-enrollment-grid,
+  .visitor-movement-grid,
+  .visitor-participant-grid,
+  .visitor-church-grid,
+  .visitor-finance-cycle-grid,
+  .visitor-report-person-grid,
+  .visitor-report-scroll .visitor-table-head,
+  .visitor-report-scroll .visitor-table-row {
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+
+  .visitor-table-head > *,
+  .visitor-table-row > *,
+  .report-data-table th,
+  .report-data-table td {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap !important;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .app-main-content,
+  .work-section,
+  .report-breakdown-card,
+  .report-breakdown-group {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
