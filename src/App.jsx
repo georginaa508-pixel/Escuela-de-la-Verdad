@@ -1961,6 +1961,35 @@ export default function App() {
   const reportExpenses = reportMovements.filter((item) => item.ciclo_id === reportCycleId && item.tipo === 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
   const reportIncome = reportTotalPaid + reportOtherIncome;
 
+  function openReportPreview(sectionId, title, autoPrint = false) {
+    const section = document.getElementById(sectionId);
+    if (!section) return;
+    const previewWindow = window.open('', '_blank');
+    if (!previewWindow) return;
+    const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => `<link rel="stylesheet" href="${link.href}">`).join('');
+    const inlineStyles = [...document.querySelectorAll('style')].map(style => style.outerHTML).join('');
+    const reportContent = section.cloneNode(true);
+    reportContent.querySelectorAll('.report-preview-actions, button').forEach(button => button.remove());
+    previewWindow.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${stylesheets}${inlineStyles}<style>
+      body{background:#fff!important;padding:24px!important}
+      .preview-actions{display:flex;justify-content:flex-end;gap:10px;margin:0 auto 18px;max-width:1100px}
+      .preview-actions button{border:0;border-radius:7px;padding:10px 16px;background:#29483d;color:#fff;font-weight:600;cursor:pointer}
+      .preview-actions button.secondary{background:#e9eeeb;color:#29483d}
+      .preview-document{max-width:1100px;margin:0 auto}
+      @media print{body{padding:0!important}.preview-actions{display:none!important}.preview-document{max-width:none}}
+    </style></head><body><div class="preview-actions"><button class="secondary" onclick="window.close()">Cerrar vista previa</button><button onclick="window.print()">Imprimir</button></div><main class="preview-document">${reportContent.outerHTML}</main></body></html>`);
+    previewWindow.document.close();
+    previewWindow.focus();
+    if (autoPrint) previewWindow.setTimeout(() => previewWindow.print(), 500);
+  }
+
+  function reportPreviewButtons(sectionId, title) {
+    return <div className="report-preview-actions">
+      <button className="text-button" type="button" onClick={() => openReportPreview(sectionId, title, false)}>Vista previa</button>
+      <button className="text-button" type="button" onClick={() => openReportPreview(sectionId, title, true)}>Imprimir</button>
+    </div>;
+  }
+
   function exportReports() {
     const workbook = XLSX.utils.book_new();
     const participantRows = reportActiveParticipants.map((person) => {
@@ -2569,7 +2598,7 @@ export default function App() {
           </div>
           {['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
             <section id="report-participantes" className="profile-card finance-records report-print-area">
-              <p className="eyebrow">LISTADO DE INSCRITOS</p>
+              <div className="report-breakdown-heading"><p className="eyebrow">LISTADO DE INSCRITOS</p>{reportPreviewButtons('report-participantes', 'Listado de participantes')}</div>
               <p className="work-intro">Selecciona uno o varios criterios. El listado y la hoja «Listado filtrado» del Excel mostrarán únicamente las coincidencias.</p>
               <div className="participant-fields">
                 <div className="participant-field"><label htmlFor="report-filter-church">Localidad</label>
@@ -2633,7 +2662,7 @@ export default function App() {
                   <article className="finance-summary-card"><span>Niveles con inscritos</span><strong>{reportLevelSummary.length}</strong></article>
                 </div>
                 <section id="report-iglesias" className="profile-card finance-records">
-                  <p className="eyebrow">PARTICIPANTES POR LOCALIDAD</p>
+                  <div className="report-breakdown-heading"><p className="eyebrow">PARTICIPANTES POR LOCALIDAD</p>{reportPreviewButtons('report-iglesias', 'Participantes por localidad')}</div>
                   <p className="field-hint">Selecciona una localidad para ver sus integrantes inscritos.</p>
                   <div className="report-summary-scroll">
                     {reportLocalitySummary.length === 0 ? <p className="empty-state">No hay participantes o inscripciones para mostrar.</p> : reportLocalitySummary.map((item) => {
@@ -2687,7 +2716,7 @@ export default function App() {
                 <section id="report-grupos" className="profile-card finance-records groups-print-area">
                   <div className="report-breakdown-heading">
                     <div><p className="eyebrow">GRUPOS DE ESTUDIO · {reportCycle?.anio}</p><p className="field-hint">{reportCycleStudyGroups.length} grupos · {reportCycleStudyGroups.reduce((sum,g)=>sum+(g.grupo_estudio_integrantes||[]).length,0)} integrantes</p></div>
-                    <button className="text-button" type="button" onClick={() => { document.body.classList.add('printing-study-groups'); window.print(); window.setTimeout(() => document.body.classList.remove('printing-study-groups'), 1000); }} disabled={!reportCycleStudyGroups.length}>Imprimir grupos</button>
+                    {reportPreviewButtons('report-grupos', 'Grupos de estudio')}
                   </div>
                   {!reportCycleStudyGroups.length ? <p className="empty-state">No hay grupos registrados para este ciclo.</p> : <div className="study-groups-report-list">
                     {reportCycleStudyGroups.map(group => {
@@ -2717,7 +2746,7 @@ export default function App() {
                   {reportEnrollmentStatusSummary.length === 0 ? <p className="empty-state">No hay inscripciones para mostrar.</p> : reportEnrollmentStatusSummary.map((item) => <article className="finance-record-row" key={item.estado}><strong>{item.estado}</strong><strong>{item.cantidad}</strong></article>)}
                 </section>
               </>}
-              {profile?.rol !== 'consulta' && <section id="report-finanzas" className="profile-card finance-records"><p className="eyebrow">RESUMEN FINANCIERO · {reportCycle?.anio}</p>
+              {profile?.rol !== 'consulta' && <section id="report-finanzas" className="profile-card finance-records"><div className="report-breakdown-heading"><p className="eyebrow">RESUMEN FINANCIERO · {reportCycle?.anio}</p>{reportPreviewButtons('report-finanzas', 'Resumen financiero')}</div>
                 <div className="finance-summary-grid">
                   <article className="finance-summary-card"><span>Cuotas asignadas</span><strong>L {reportTotalFees.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
                   <article className="finance-summary-card"><span>Abonos recibidos</span><strong>L {reportTotalPaid.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
