@@ -11,6 +11,7 @@ const modules = [
   { number: '06', title: 'Cabañas', description: 'Alojamiento por grupos completos y capacidad.' },
   { number: '07', title: 'Administración de usuarios', description: 'Cuentas, perfiles y permisos de acceso.' },
   { number: '08', title: 'Reportes', description: 'Consultas y resúmenes para coordinación.' },
+  { number: '09', title: 'Niños acompañantes', description: 'Registro independiente de niños que acompañan a sus familias.' },
 ];
 
 function formatLevelName(value) {
@@ -541,6 +542,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   const [groups, setGroups] = useState([]);
   const [cabanas, setCabanas] = useState([]);
   const [assignments, setAssignments] = useState([]);
+  const [children, setChildren] = useState([]);
   const [cycleId, setCycleId] = useState('');
   const [name, setName] = useState('');
   const [sex, setSex] = useState('F');
@@ -556,19 +558,21 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   async function loadData() {
     setLoading(true);
     setError('');
-    const [cycleResult, cabinResult, groupResult, assignmentResult] = await Promise.all([
+    const [cycleResult, cabinResult, groupResult, assignmentResult, childrenResult] = await Promise.all([
       supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('cabanas').select('*').order('sexo').order('nombre'),
       supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id)').order('nivel_numero').order('sexo').order('numero'),
-      supabase.from('cabana_grupos').select('id,ciclo_id,cabana_id,grupo_id')
+      supabase.from('cabana_grupos').select('id,ciclo_id,cabana_id,grupo_id'),
+      supabase.from('ninos_acompanantes').select('id,ciclo_id,nombre_completo,edad,sexo,cabana_id,activo').eq('activo',true)
     ]);
-    const failed = [cycleResult,cabinResult,groupResult,assignmentResult].find(x=>x.error);
+    const failed = [cycleResult,cabinResult,groupResult,assignmentResult,childrenResult].find(x=>x.error);
     if (failed) setError('No se pudo cargar el módulo de cabañas. Verifica los permisos y vuelve a actualizar.');
     else {
       setCycles(cycleResult.data||[]);
       setCabanas(cabinResult.data||[]);
       setGroups(groupResult.data||[]);
       setAssignments(assignmentResult.data||[]);
+      setChildren(childrenResult.data||[]);
       const current = (cycleResult.data||[]).find(x=>x.anio===2026) || (cycleResult.data||[])[0];
       setCycleId(old=>globalCycleId||old||current?.id||'');
     }
@@ -583,7 +587,8 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   const assignedGroups = new Set(cycleAssignments.map(x=>x.grupo_id));
   const groupSize = group => (group.grupo_estudio_integrantes||[]).length;
   const assignedTo = cabana => cycleAssignments.filter(x=>x.cabana_id===cabana.id).map(x=>groups.find(g=>g.id===x.grupo_id)).filter(Boolean);
-  const occupancy = cabana => assignedTo(cabana).reduce((sum,g)=>sum+groupSize(g),0);
+  const childrenInCabana = cabana => children.filter(child=>child.ciclo_id===cycleId && child.cabana_id===cabana.id && child.activo!==false);
+  const occupancy = cabana => assignedTo(cabana).reduce((sum,g)=>sum+groupSize(g),0) + childrenInCabana(cabana).length;
   const availableGroups = cycleGroups.filter(g=>!assignedGroups.has(g.id));
 
   async function addCabana(event) {
@@ -631,7 +636,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
       {error&&<p className="auth-error" role="alert">{error}</p>}
       {notice&&<p className="field-hint" role="status">{notice}</p>}
       <div className="finance-toolbar"><label htmlFor="cabana-cycle">Año</label><select id="cabana-cycle" value={cycleId} onChange={e=>{setCycleId(e.target.value);onGlobalCycleChange?.(e.target.value);}}>{cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}</select><button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button></div>
-      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article></div>
+      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article><article><span>Niños acompañantes alojados</span><strong>{children.filter(child=>child.ciclo_id===cycleId && child.cabana_id && child.activo!==false).length}</strong></article></div>
       {canEdit && selectedCycle?.estado!=='cerrado'&&<div className="cabin-forms">
         <form className="profile-card cabin-form" onSubmit={addCabana}><p className="eyebrow">REGISTRAR ESPACIO</p><h3>Nueva cabaña</h3>
           <label htmlFor="cabana-name">Nombre o número *</label><input id="cabana-name" value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Cabaña 1" required/>
@@ -648,15 +653,140 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
         </form>
       </div>}
       <div className="cabin-grid">{cycleCabanas.map(cabana=>{
-        const members=assignedTo(cabana); const used=occupancy(cabana);
+        const members=assignedTo(cabana); const cabinChildren=childrenInCabana(cabana); const used=occupancy(cabana);
         return <article className="cabin-card" key={cabana.id}><div className="cabin-card-heading"><div><span>{cabana.sexo==='F'?'Hermanas':'Hermanos'}{cabana.ubicacion?' · '+cabana.ubicacion:''}</span><h3>{cabana.nombre}</h3></div><strong>{used}/{cabana.capacidad}</strong></div>
           <div className="cabin-capacity-track"><span style={{width:Math.min(100,cabana.capacidad?used/cabana.capacidad*100:0)+'%'}}/></div>
           <div className="cabin-group-list">{members.map(g=>{const link=cycleAssignments.find(x=>x.grupo_id===g.id);return <div className="cabin-group-row" key={g.id}><span><strong>{g.nombre}</strong><small>Nivel {g.nivel_numero} · {groupSize(g)} integrantes</small></span>{canEdit && <button className="text-button" type="button" onClick={()=>removeAssignment(link)} disabled={saving}>Retirar</button>}</div>;})}
-          {!members.length&&<p className="group-empty">Todavía no hay grupos asignados.</p>}</div>
+          {cabinChildren.map(child=><div className="cabin-group-row" key={child.id}><span><strong>{child.nombre_completo}</strong><small>Niño acompañante · {child.edad} años</small></span></div>)}
+          {!members.length&&!cabinChildren.length&&<p className="group-empty">Todavía no hay personas asignadas.</p>}</div>
           {canEdit && <div className="cabin-edit-row"><label>Capacidad <input aria-label={'Capacidad de '+cabana.nombre} type="number" min={Math.max(1,used)} defaultValue={cabana.capacidad} key={cabana.id+'-'+cabana.capacidad}/></label><label>Ubicación <input aria-label={'Ubicación de '+cabana.nombre} defaultValue={cabana.ubicacion||''} key={cabana.id+'-loc-'+(cabana.ubicacion||'')} /></label><button className="text-button" type="button" disabled={saving} onClick={e=>{const box=e.currentTarget.parentElement;updateCabana(cabana,box.querySelector('input[type=number]').value,box.querySelector('input[type=text]').value);}}>Guardar cambios</button></div>}
         </article>;
       })}
       {!cycleCabanas.length&&<div className="empty-state">Todavía no hay cabañas configuradas para este año. Agrega los espacios del lugar actual.</div>}
+      </div>
+    </>}
+  </section>;
+}
+
+
+function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true }) {
+  const [cycles, setCycles] = useState([]);
+  const [churches, setChurches] = useState([]);
+  const [cabanas, setCabanas] = useState([]);
+  const [children, setChildren] = useState([]);
+  const [enrollments, setEnrollments] = useState([]);
+  const [cycleId, setCycleId] = useState('');
+  const [name, setName] = useState('');
+  const [age, setAge] = useState('');
+  const [sex, setSex] = useState('F');
+  const [churchId, setChurchId] = useState('');
+  const [responsible, setResponsible] = useState('');
+  const [cabanaId, setCabanaId] = useState('');
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function loadData() {
+    setLoading(true); setError('');
+    const [cycleResult, churchResult, cabinResult, childResult, enrollmentResult] = await Promise.all([
+      supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
+      supabase.from('iglesias').select('id,nombre').order('nombre'),
+      supabase.from('cabanas').select('id,ciclo_id,nombre,sexo,capacidad').order('nombre'),
+      supabase.from('ninos_acompanantes').select('*').order('nombre_completo'),
+      supabase.from('inscripciones').select('ciclo_id,participante_id,estado')
+    ]);
+    const failed = [cycleResult,churchResult,cabinResult,childResult,enrollmentResult].find(result=>result.error);
+    if (failed) setError('No se pudo cargar el registro de niños acompañantes. Verifica los permisos y vuelve a actualizar.');
+    else {
+      setCycles(cycleResult.data||[]); setChurches(churchResult.data||[]); setCabanas(cabinResult.data||[]);
+      setChildren(childResult.data||[]); setEnrollments(enrollmentResult.data||[]);
+      const current = (cycleResult.data||[]).find(item=>item.anio===2026) || (cycleResult.data||[])[0];
+      setCycleId(old=>globalCycleId||old||current?.id||'');
+    }
+    setLoading(false);
+  }
+  useEffect(()=>{loadData();},[]);
+  useEffect(()=>{if(globalCycleId&&globalCycleId!==cycleId)setCycleId(globalCycleId);},[globalCycleId]);
+
+  const selectedCycle = cycles.find(item=>item.id===cycleId);
+  const cycleChildren = children.filter(child=>child.ciclo_id===cycleId);
+  const activeChildren = cycleChildren.filter(child=>child.activo!==false);
+  const enrolledPeople = new Set(enrollments.filter(item=>item.ciclo_id===cycleId&&item.estado!=='retirado').map(item=>item.participante_id));
+  const totalForMeals = enrolledPeople.size + activeChildren.length;
+  const cycleCabins = cabanas.filter(cabin=>cabin.ciclo_id===cycleId);
+
+  async function addChild(event) {
+    event.preventDefault();
+    if (!cycleId || !name.trim() || age==='' || Number(age)<0 || Number(age)>17 || !responsible.trim()) return;
+    setSaving(true); setError(''); setNotice('');
+    const result = await supabase.from('ninos_acompanantes').insert({
+      ciclo_id:cycleId,nombre_completo:name.trim(),edad:Number(age),sexo,
+      iglesia_id:churchId||null,responsable_nombre:responsible.trim(),cabana_id:cabanaId||null
+    });
+    if (result.error) setError(result.error.message?.includes('capacidad')?'La cabaña seleccionada ya no tiene espacio suficiente.':result.error.message?.includes('mismo sexo')?'Selecciona una cabaña del mismo sexo.':'No se pudo registrar al niño. Revisa los datos e inténtalo de nuevo.');
+    else {setName('');setAge('');setSex('F');setChurchId('');setResponsible('');setCabanaId('');setNotice('Niño acompañante registrado.');await loadData();}
+    setSaving(false);
+  }
+
+  async function updateChildCabin(child,nextCabanaId) {
+    setSaving(true);setError('');setNotice('');
+    const result=await supabase.from('ninos_acompanantes').update({cabana_id:nextCabanaId||null}).eq('id',child.id);
+    if(result.error) setError(result.error.message?.includes('capacidad')?'La cabaña no tiene espacio suficiente para este niño.':result.error.message?.includes('mismo sexo')?'El niño debe asignarse a una cabaña del mismo sexo.':'No se pudo actualizar la cabaña asignada.');
+    else {setNotice(nextCabanaId?'Niño asignado a la cabaña.':'Asignación de cabaña retirada.');await loadData();}
+    setSaving(false);
+  }
+
+  async function toggleChild(child) {
+    const nextActive=child.activo===false;
+    if(!nextActive&&!window.confirm('¿Retirar a este niño del ciclo? Dejará de contarse para cabañas y alimentación.'))return;
+    setSaving(true);setError('');setNotice('');
+    const result=await supabase.from('ninos_acompanantes').update({activo:nextActive}).eq('id',child.id);
+    if(result.error)setError('No se pudo actualizar el registro del niño.');
+    else {setNotice(nextActive?'Niño reactivado.':'Niño retirado del ciclo.');await loadData();}
+    setSaving(false);
+  }
+
+  const churchName=id=>churches.find(church=>church.id===id)?.nombre||'Sin iglesia';
+  const cabinName=id=>cycleCabins.find(cabin=>cabin.id===id)?.nombre||'Sin cabaña asignada';
+  const normalizedSearch=search.trim().toLocaleLowerCase('es');
+  const visibleChildren=cycleChildren.filter(child=>!normalizedSearch||[child.nombre_completo,child.responsable_nombre,churchName(child.iglesia_id)].some(value=>String(value||'').toLocaleLowerCase('es').includes(normalizedSearch)))
+    .sort((a,b)=>Number(b.activo)-Number(a.activo)||a.nombre_completo.localeCompare(b.nombre_completo,'es'));
+
+  return <section className="work-section">
+    <button className="back-button" type="button" onClick={onBack}>← Volver a módulos</button>
+    <div className="section-heading"><div><p className="eyebrow">REGISTRO FAMILIAR INDEPENDIENTE</p><h2>Niños acompañantes</h2><p className="work-intro">Registra aquí a los niños que acompañan a los servidores y sus familias. Este registro no se mezcla con Participantes, Inscripciones ni grupos de estudio.</p></div><span className="module-count">{activeChildren.length} niños activos</span></div>
+    {loading?<p className="empty-state">Cargando niños acompañantes…</p>:<>
+      {error&&<p className="auth-error" role="alert">{error}</p>}{notice&&<p className="field-hint" role="status">{notice}</p>}
+      <div className="finance-toolbar"><label htmlFor="children-cycle">Año</label><select id="children-cycle" value={cycleId} onChange={event=>{setCycleId(event.target.value);onGlobalCycleChange?.(event.target.value);}}>{cycles.map(item=><option key={item.id} value={item.id}>{item.anio} · {item.estado}</option>)}</select><button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button></div>
+      <div className="cabin-summary">
+        <article><span>Niños registrados</span><strong>{activeChildren.length}</strong></article>
+        <article><span>Con cabaña asignada</span><strong>{activeChildren.filter(child=>child.cabana_id).length}</strong></article>
+        <article><span>Pendientes de cabaña</span><strong>{activeChildren.filter(child=>!child.cabana_id).length}</strong></article>
+        <article><span>Total estimado para alimentación</span><strong>{totalForMeals}</strong><small>{enrolledPeople.size} inscritos + {activeChildren.length} niños</small></article>
+      </div>
+      {canEdit&&selectedCycle?.estado!=='cerrado'&&<form className="profile-card cabin-form" onSubmit={addChild}>
+        <p className="eyebrow">NUEVO REGISTRO</p><h3>Agregar niño acompañante</h3>
+        <div className="participant-fields">
+          <div className="participant-field"><label htmlFor="child-name">Nombre completo *</label><input id="child-name" value={name} onChange={event=>setName(event.target.value)} placeholder="Nombre y apellidos" maxLength={180} required/></div>
+          <div className="participant-field"><label htmlFor="child-age">Edad *</label><input id="child-age" type="number" min="0" max="17" step="1" value={age} onChange={event=>setAge(event.target.value)} placeholder="Años" required/></div>
+          <div className="participant-field"><label htmlFor="child-sex">Sexo *</label><select id="child-sex" value={sex} onChange={event=>{setSex(event.target.value);setCabanaId('');}}><option value="F">Niña</option><option value="M">Niño</option></select></div>
+          <div className="participant-field"><label htmlFor="child-church">Iglesia</label><select id="child-church" value={churchId} onChange={event=>setChurchId(event.target.value)}><option value="">Sin iglesia asignada</option>{churches.map(church=><option key={church.id} value={church.id}>{church.nombre}</option>)}</select></div>
+          <div className="participant-field"><label htmlFor="child-responsible">Padre, madre o servidor responsable *</label><input id="child-responsible" value={responsible} onChange={event=>setResponsible(event.target.value)} placeholder="Nombre de la persona responsable" maxLength={180} required/></div>
+          <div className="participant-field"><label htmlFor="child-cabin">Cabaña (opcional)</label><select id="child-cabin" value={cabanaId} onChange={event=>setCabanaId(event.target.value)}><option value="">Pendiente de asignar</option>{cycleCabins.filter(cabin=>cabin.sexo===sex).map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre} · {cabin.sexo==='F'?'Hermanas':'Hermanos'}</option>)}</select></div>
+        </div>
+        <button className="primary-button" type="submit" disabled={saving||!name.trim()||age===''||Number(age)<0||Number(age)>17||!responsible.trim()||selectedCycle?.estado==='cerrado'}>{saving?'Guardando…':'Agregar niño'}</button>
+      </form>}
+      <div className="participant-list">
+        <div className="finance-toolbar"><label htmlFor="child-search">Buscar</label><input id="child-search" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Nombre del niño o responsable"/><span className="field-hint">{visibleChildren.length} registros</span></div>
+        {visibleChildren.length===0?<p className="empty-state">Todavía no hay niños acompañantes registrados para este año.</p>:visibleChildren.map(child=><article className="participant-row" key={child.id}>
+          <div className="participant-info"><strong>{child.nombre_completo}</strong><span>{child.edad} años · {child.sexo==='F'?'Niña':'Niño'} · {churchName(child.iglesia_id)}</span><span>Responsable: {child.responsable_nombre}</span><span>{cabinName(child.cabana_id)}</span><span className={child.activo===false?'status-inactive':'status-active'}>{child.activo===false?'Retirado':'Activo'}</span></div>
+          <div className="participant-actions">
+            <label className="child-cabin-assignment">Cabaña<select aria-label={'Cabaña para '+child.nombre_completo} value={child.cabana_id||''} onChange={event=>updateChildCabin(child,event.target.value)} disabled={!canEdit||saving||child.activo===false||selectedCycle?.estado==='cerrado'}><option value="">Sin asignar</option>{cycleCabins.filter(cabin=>cabin.sexo===child.sexo).map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre}</option>)}</select></label>
+            {canEdit&&<button className="text-button" type="button" onClick={()=>toggleChild(child)} disabled={saving||selectedCycle?.estado==='cerrado'}>{child.activo===false?'Reactivar':'Retirar'}</button>}
+          </div>
+        </article>)}
       </div>
     </>}
   </section>;
@@ -2461,7 +2591,7 @@ export default function App() {
           <button className={`sidebar-link ${activeModule === '' ? 'active' : ''}`} type="button" onClick={() => setActiveModule('')}>
             <span className="sidebar-link-number">⌂</span><span>Inicio</span>
           </button>
-          {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+          {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños acompañantes'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños acompañantes'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
             <button
               className={`sidebar-link ${activeModule === module.title ? 'active' : ''}`}
               key={module.number}
@@ -2479,6 +2609,8 @@ export default function App() {
         <GruposEstudio onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
       ) : activeModule === 'Cabañas' ? (
         <Cabanas onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
+      ) : activeModule === 'Niños acompañantes' ? (
+        <NinosAcompanantes onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
       ) : activeModule === 'Iglesias' ? (
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
@@ -3548,10 +3680,10 @@ export default function App() {
           <section className="modules-section">
             <div className="section-heading">
               <div><p className="eyebrow">ÁREAS DEL SISTEMA</p><h2>Módulos de trabajo</h2></div>
-              <span className="module-count">08 módulos</span>
+              <span className="module-count">09 módulos</span>
             </div>
             <div className="module-grid">
-              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños acompañantes'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños acompañantes'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
                 <button className="module-card module-card-button" key={module.number} type="button" onClick={() => setActiveModule(module.title)}>
                   <span className="module-number">{module.number}</span>
                   <h3>{module.title}</h3>
