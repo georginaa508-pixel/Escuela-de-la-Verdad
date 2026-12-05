@@ -61,6 +61,8 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [restoreScrollY, setRestoreScrollY] = useState(null);
+  const [editingGroupId, setEditingGroupId] = useState('');
+  const [editingGroupName, setEditingGroupName] = useState('');
 
   async function loadData() {
     setLoading(true);
@@ -105,6 +107,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   const selectedCycle = cycles.find(x => x.id === cycleId);
   const cycleGroups = groups.filter(x => x.ciclo_id === cycleId);
   const orderedGroups = [...cycleGroups].sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
+  const groupsByLevel = levels.map(level => ({ ...level, groups: orderedGroups.filter(group => group.nivel_id === level.id) })).filter(level => level.groups.length);
   const candidatesFor = group => {
     // Una persona asignada a cualquier grupo del ciclo deja de estar disponible
     // en todos los demás niveles y grupos.
@@ -266,6 +269,16 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setSaving(false);
   }
 
+  async function saveGroupName(group) {
+    const nextName = editingGroupName.trim();
+    if (!nextName || nextName === group.nombre) { setEditingGroupId(''); setEditingGroupName(''); return; }
+    setSaving(true); setError(''); setNotice('');
+    const result = await supabase.from('grupos_estudio').update({ nombre: nextName }).eq('id', group.id).eq('ciclo_id', cycleId).select('id').maybeSingle();
+    if (result.error || !result.data) setError('No se pudo cambiar el nombre del grupo. Verifica que no exista otro grupo con ese mismo nombre en el nivel y sexo.');
+    else { setNotice('Nombre del grupo actualizado.'); setEditingGroupId(''); setEditingGroupName(''); await loadData(); }
+    setSaving(false);
+  }
+
   async function addMember(group, selectedId = memberSelections[group.id]) {
     const participantId = selectedId;
     const person = candidatesFor(group).find(x => x.id === participantId);
@@ -392,8 +405,11 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
         </div>
 
         {selectedCycle?.anio === 2026 && <p className="group-guidance">Se prepararon grupos femeninos y masculinos para los seis niveles. La distribución de referencia es de 4 jóvenes y 2 servidores por grupo; no es un límite obligatorio. Los entrenantes cuentan como servidores.</p>}
-        <div className="study-group-grid">
-          {orderedGroups.map(group=>{
+        <div className="study-group-level-list">
+          {groupsByLevel.map(levelGroup => <section className="study-level-row" key={levelGroup.id}>
+            <h3 className="study-level-row-title">Nivel {levelGroup.numero} · {levelGroup.nombre}</h3>
+            <div className="study-group-grid">
+          {levelGroup.groups.map(group=>{
             const members = group.grupo_estudio_integrantes || [];
             const candidates = group.historico ? [] : candidatesFor(group);
             const youngCandidates = candidates.filter(person => person.tipo === 'joven');
@@ -412,9 +428,9 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
               });
             return <article className={`study-group-card ${group.sexo === 'F' ? 'sex-female' : 'sex-male'}`} key={group.id}>
               <div className="study-group-heading">
-                <div><span className="group-level-label">Nivel {group.nivel_numero} · {group.nivel_nombre}</span><h3>{group.nombre}</h3></div>
+                <div>{editingGroupId === group.id ? <input className="group-rename-input" aria-label="Nuevo nombre del grupo" value={editingGroupName} onChange={event=>setEditingGroupName(event.target.value)} onKeyDown={event=>{if(event.key==='Enter')saveGroupName(group);if(event.key==='Escape')setEditingGroupId('');}} /> : <h3>{group.nombre}</h3>}</div>
                 <span className="group-sex-label">{group.sexo === 'F' ? 'Femenino' : 'Masculino'}</span>
-                {canEdit && !group.historico && selectedCycle?.estado !== 'cerrado' && <button className="text-button" type="button" onClick={()=>deleteGroup(group)} disabled={saving} title={members.length ? 'Primero quita a todos los integrantes' : 'Eliminar grupo'}>Eliminar grupo</button>}
+                {canEdit && !group.historico && selectedCycle?.estado !== 'cerrado' && <span className="group-card-actions">{editingGroupId === group.id ? <><button className="text-button" type="button" onClick={()=>saveGroupName(group)} disabled={saving || !editingGroupName.trim()}>Guardar</button><button className="text-button" type="button" onClick={()=>setEditingGroupId('')} disabled={saving}>Cancelar</button></> : <button className="text-button" type="button" onClick={()=>{setEditingGroupId(group.id);setEditingGroupName(group.nombre);}} disabled={saving}>Renombrar</button>}<button className="text-button" type="button" onClick={()=>deleteGroup(group)} disabled={saving} title={members.length ? 'Primero quita a todos los integrantes' : 'Eliminar grupo'}>Eliminar</button></span>}
               </div>
               <div className="group-member-count">{members.length} integrantes · {members.filter(m=>m.tipo_integrante==='joven').length} jóvenes · {members.filter(m=>['servidor','entrenante'].includes(m.tipo_integrante)).length} servidores</div>
               <div className="group-member-list">
@@ -443,6 +459,8 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
               {group.historico && <span className="group-history-note">Registro histórico · solo consulta</span>}
             </article>;
           })}
+            </div>
+          </section>)}
           {!orderedGroups.length && <div className="empty-state">No hay grupos registrados para este ciclo.</div>}
         </div>
         {canEdit && selectedCycle?.estado !== 'cerrado' && <div className="group-create-panel">
@@ -2623,7 +2641,7 @@ export default function App() {
                   </div>
                   {!reportCycleStudyGroups.length ? <p className="empty-state">No hay grupos registrados para este ciclo.</p> : <div className="study-groups-report-list">
                     {reportCycleStudyGroups.map(group => {
-                      const members = [...(group.grupo_estudio_integrantes||[])].sort((a,b)=>(a.nombre_integrante||'').localeCompare(b.nombre_integrante||'','es'));
+                      const members = [...(group.grupo_estudio_integrantes||[])].sort((a,b)=>{ const aServer=['servidor','entrenante'].includes(a.tipo_integrante)?0:1; const bServer=['servidor','entrenante'].includes(b.tipo_integrante)?0:1; return aServer-bServer || (a.nombre_integrante||'').localeCompare(b.nombre_integrante||'','es'); });
                       return <article className="study-groups-report-item" key={group.id}>
                         <div><strong>{group.nivel_numero}. {group.nivel_nombre} · {group.nombre}</strong><span>{group.sexo==='F'?'Femenino':'Masculino'}{group.historico?' · Histórico':''}</span></div>
                         <small>{members.length} integrantes</small>
