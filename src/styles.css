@@ -938,3 +938,57 @@ button.report-shortcut:hover:not(:disabled) {
   .report-breakdown-heading { align-items:flex-start; flex-wrap:wrap; gap:10px; }
   .report-preview-actions { width:100%; justify-content:flex-start; }
 }
+
+
+/* Adaptación móvil: evitar reducción automática y mantener el contenido al ancho real */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+#root {
+  width: 100%;
+  min-width: 320px;
+}
+@media (max-width: 760px) {
+  html, body, #root {
+    width: 100%;
+    max-width: 100%;
+  }
+  .page-shell {
+    width: calc(100% - 24px);
+    max-width: 1120px;
+  }
+  .app-layout {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .app-main-content,
+  .module-sidebar,
+  .work-section {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .work-section {
+    font-size: 15px;
+  }
+  .work-section .section-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .work-section h2 {
+    font-size: clamp(26px, 6.5vw, 32px);
+    letter-spacing: -0.6px;
+  }
+  .work-section .work-intro {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .work-section input,
+  .work-section select,
+  .work-section textarea {
+    font-size: 14px;
+  }
+}
