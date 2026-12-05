@@ -2564,7 +2564,7 @@ export default function App() {
                   <article className="finance-summary-card"><span>Localidades participantes</span><strong>{reportLocalitySummary.length}</strong></article>
                   <article className="finance-summary-card"><span>Niveles con inscritos</span><strong>{reportLevelSummary.length}</strong></article>
                 </div>
-                <section className="profile-card finance-records">
+                <section id="report-iglesias" className="profile-card finance-records">
                   <p className="eyebrow">PARTICIPANTES POR LOCALIDAD</p>
                   <p className="field-hint">Selecciona una localidad para ver sus integrantes inscritos.</p>
                   <div className="report-summary-scroll">
