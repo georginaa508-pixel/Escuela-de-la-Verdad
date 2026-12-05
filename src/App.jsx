@@ -1384,13 +1384,16 @@ export default function App() {
       const level = getEnrollmentLevelFor(participant.id, enrollmentCycleId, enrollmentServerLevels[participant.id]);
       const schedule = enrollmentSupportDays[participant.id] || {};
       const supportParticipation = enrollmentSupportParticipation[participant.id] || '';
-      if (isSupport && (!selectedCycleDates.some((date) => schedule[date]) || !['tiempo_completo', 'medio_tiempo'].includes(supportParticipation))) return null;
+      const courseParticipation = supportParticipation || 'tiempo_completo';
+      const hasSelectedDays = selectedCycleDates.some((date) => schedule[date]);
+      if (isSupport && (!hasSelectedDays || !['tiempo_completo', 'medio_tiempo'].includes(supportParticipation))) return null;
+      if (!isSupport && courseParticipation === 'medio_tiempo' && !hasSelectedDays) return null;
       return tipoInscripcion && (isSupport || level) ? {
         participante_id: participant.id,
         ciclo_id: enrollmentCycleId,
         nivel_id: level?.id || null,
         tipo_inscripcion: tipoInscripcion,
-        tipo_participacion: isSupport ? supportParticipation : null,
+        tipo_participacion: isSupport ? supportParticipation : (courseParticipation === 'medio_tiempo' ? 'medio_tiempo' : null),
         estado: 'inscrito',
       } : null;
     });
@@ -1410,7 +1413,6 @@ export default function App() {
     } else {
       const dayRows = (insertedRows || []).flatMap((inserted) => {
         const type = rows.find((row) => row.participante_id === inserted.participante_id)?.tipo_inscripcion;
-        if (!['mensajero', 'cocina'].includes(type)) return [];
         return selectedCycleDates
           .filter((date) => enrollmentSupportDays[inserted.participante_id]?.[date])
           .map((date) => ({
@@ -2728,6 +2730,48 @@ export default function App() {
                               })}
                             </div>
                           )}
+                          {isSelected && ['joven', 'servidor', 'entrenante'].includes(type) && (
+                            <div className="enrollment-support-days">
+                              <div className="participant-field enrollment-server-choice">
+                                <label htmlFor={`course-participation-${participant.id}`}>Tipo de participación</label>
+                                <select id={`course-participation-${participant.id}`} value={enrollmentSupportParticipation[participant.id] || 'tiempo_completo'} onChange={(event) => setEnrollmentSupportParticipation((current) => ({ ...current, [participant.id]: event.target.value }))}>
+                                  <option value="tiempo_completo">Tiempo completo</option>
+                                  <option value="medio_tiempo">Medio tiempo</option>
+                                </select>
+                              </div>
+                              {enrollmentSupportParticipation[participant.id] === 'medio_tiempo' && (
+                                <>
+                                  <strong>Días de asistencia *</strong>
+                                  <p className="field-hint">Selecciona los días exactos en que asistirá. Para cada día puedes indicar jornada completa, mañana o tarde.</p>
+                                  {selectedCycleDates.map((date) => {
+                                    const dayValue = enrollmentSupportDays[participant.id]?.[date] || '';
+                                    return (
+                                      <div className="enrollment-support-day" key={date}>
+                                        <label className="enrollment-support-day-label">
+                                          <input type="checkbox" checked={Boolean(dayValue)} onChange={(event) => setEnrollmentSupportDays((current) => {
+                                            const next = { ...(current[participant.id] || {}) };
+                                            if (event.target.checked) next[date] = 'dia_completo'; else delete next[date];
+                                            return { ...current, [participant.id]: next };
+                                          })} />
+                                          <span>{formatCycleDate(date)}</span>
+                                        </label>
+                                        {dayValue && (
+                                          <select aria-label={`Horario ${formatCycleDate(date)}`} value={dayValue} onChange={(event) => setEnrollmentSupportDays((current) => ({
+                                            ...current,
+                                            [participant.id]: { ...(current[participant.id] || {}), [date]: event.target.value },
+                                          }))}>
+                                            <option value="dia_completo">Día completo</option>
+                                            <option value="manana">Mañana</option>
+                                            <option value="tarde">Tarde</option>
+                                          </select>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </>
+                              )}
+                            </div>
+                          )}
                           {isSelected && !previousEnrollment && !['mensajero', 'cocina'].includes(type) && (
                             <div className="participant-fields enrollment-fields enrollment-initial-fields">
                               <div className="participant-field enrollment-server-choice">
@@ -2766,7 +2810,7 @@ export default function App() {
               <button className="primary-button" type="submit" disabled={savingEnrollment || enrollmentsLoading || !enrollmentCycleId || !enrollmentChurchId || selectedEligibleParticipants.length === 0 || selectedEligibleParticipants.some((participant) => {
                 const type = getEnrollmentType(participant.id, enrollmentCycleId);
                 const support = ['mensajero', 'cocina'].includes(type);
-                return !type || (!support && !getEnrollmentLevelFor(participant.id, enrollmentCycleId, enrollmentServerLevels[participant.id])) || (support && (!['tiempo_completo', 'medio_tiempo'].includes(enrollmentSupportParticipation[participant.id]) || !selectedCycleDates.some((date) => enrollmentSupportDays[participant.id]?.[date])));
+                return !type || (!support && !getEnrollmentLevelFor(participant.id, enrollmentCycleId, enrollmentServerLevels[participant.id])) || (support && (!['tiempo_completo', 'medio_tiempo'].includes(enrollmentSupportParticipation[participant.id]) || !selectedCycleDates.some((date) => enrollmentSupportDays[participant.id]?.[date]))) || (!support && enrollmentSupportParticipation[participant.id] === 'medio_tiempo' && !selectedCycleDates.some((date) => enrollmentSupportDays[participant.id]?.[date]));
               })}>
                 {savingEnrollment ? 'Guardando…' : 'Confirmar inscripciones'}
               </button>
