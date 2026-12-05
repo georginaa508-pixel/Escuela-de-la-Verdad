@@ -3226,7 +3226,7 @@ export default function App() {
                   {showAddParticipant ? 'Cancelar' : '+ Añadir participante'}
                 </button>
                 {showAddParticipant && (
-                                {profile?.rol === 'coordinacion_general' && <form className="church-form participant-form" onSubmit={handleAddParticipant}>
+                  <form className="church-form participant-form" onSubmit={handleAddParticipant}>
                                   <label htmlFor="participant-name">Agregar participante</label>
                                   <div className="participant-fields">
                                     <div className="participant-field">
@@ -3335,7 +3335,7 @@ export default function App() {
                                   <div className="participant-submit">
                                     <button className="primary-button" type="submit" disabled={savingParticipant || !participantName.trim() || !participantSex || !participantType || (hasDuplicateParticipant && !confirmDuplicate)}>{savingParticipant ? 'Guardando…' : 'Agregar participante'}</button>
                                   </div>
-                                </form>}
+                  </form>
                 )}
               </div>}
               {(() => {
