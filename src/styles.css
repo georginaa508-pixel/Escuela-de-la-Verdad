@@ -1169,14 +1169,15 @@ html {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.church-responsibles > .church-responsible-row::before {
-  counter-increment: responsible-result;
-  content: counter(responsible-result) ".";
+.church-list { counter-reset: church-result; }
+.church-title-line::before {
+  counter-increment: church-result;
+  content: counter(church-result) ".";
   display: inline-flex;
-  flex: 0 0 20px;
+  flex: 0 0 24px;
   justify-content: flex-end;
   color: #71847a;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
