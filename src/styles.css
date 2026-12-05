@@ -1153,10 +1153,8 @@ html {
 }
 
 /* Numeración de directorios y otras listas desplegadas */
-.church-list,
 .user-list,
 .cabin-grid { counter-reset: visible-result; }
-.church-list > .church-management-row::before,
 .user-list > .user-row::before,
 .cabin-grid > article::before {
   counter-increment: visible-result;
@@ -1171,7 +1169,6 @@ html {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.church-responsibles { counter-reset: responsible-result; }
 .church-responsibles > .church-responsible-row::before {
   counter-increment: responsible-result;
   content: counter(responsible-result) ".";
