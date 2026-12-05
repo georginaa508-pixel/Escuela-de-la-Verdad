@@ -3683,7 +3683,7 @@ export default function App() {
               <span className="module-count">09 módulos</span>
             </div>
             <div className="module-grid">
-              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'coordinador' && module.title === 'Niños') || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
                 <button className="module-card module-card-button" key={module.number} type="button" onClick={() => setActiveModule(module.title)}>
                   <span className="module-number">{module.number}</span>
                   <h3>{module.title}</h3>
