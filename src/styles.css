@@ -1116,9 +1116,6 @@ html {
 }
 
 /* Numeración automática de los resultados visibles en listas y filtros */
-.participant-list { counter-reset: visible-result; }
-.participant-list > .participant-row { display: flex; align-items: center; gap: 10px; }
-.participant-list > .participant-row::before,
 .enrollment-choice-list > .enrollment-choice::before,
 .group-picker-list > .group-picker-person::before,
 .report-filtered-list-scroll > .finance-record-row::before,
