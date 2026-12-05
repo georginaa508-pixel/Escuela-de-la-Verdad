@@ -403,7 +403,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       }).join('');
       return `<section class="sex-section"><h2>${sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</h2>${groupCards}</section>`;
     }).join('');
-    printWindow.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Grupos de estudio · ${escapeHtml(selectedCycle?.anio || '')}</title><style>
+    printWindow.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Grupos de estudio · ${escapeHtml(selectedCycle?.anio || '')}</title><style>
       @page{size:auto;margin:15mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17232a;margin:0;font-size:11px}
       h1{font-size:20px;margin:0 0 4px} .subtitle{color:#52616a;margin:0 0 22px}
       h2{font-size:16px;border-bottom:2px solid #263b43;padding-bottom:7px;margin:24px 0 14px}
