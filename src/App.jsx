@@ -11,7 +11,7 @@ const modules = [
   { number: '06', title: 'Cabañas', description: 'Alojamiento por grupos completos y capacidad.' },
   { number: '07', title: 'Administración de usuarios', description: 'Cuentas, perfiles y permisos de acceso.' },
   { number: '08', title: 'Reportes', description: 'Consultas y resúmenes para coordinación.' },
-  { number: '09', title: 'Niños acompañantes', description: 'Registro independiente de niños que acompañan a sus familias.' },
+  { number: '09', title: 'Niños', description: 'Registro independiente de niños de las familias.' },
 ];
 
 function formatLevelName(value) {
@@ -636,7 +636,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
       {error&&<p className="auth-error" role="alert">{error}</p>}
       {notice&&<p className="field-hint" role="status">{notice}</p>}
       <div className="finance-toolbar"><label htmlFor="cabana-cycle">Año</label><select id="cabana-cycle" value={cycleId} onChange={e=>{setCycleId(e.target.value);onGlobalCycleChange?.(e.target.value);}}>{cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}</select><button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button></div>
-      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article><article><span>Niños acompañantes alojados</span><strong>{children.filter(child=>child.ciclo_id===cycleId && child.cabana_id && child.activo!==false).length}</strong></article></div>
+      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article><article><span>Niños alojados</span><strong>{children.filter(child=>child.ciclo_id===cycleId && child.cabana_id && child.activo!==false).length}</strong></article></div>
       {canEdit && selectedCycle?.estado!=='cerrado'&&<div className="cabin-forms">
         <form className="profile-card cabin-form" onSubmit={addCabana}><p className="eyebrow">REGISTRAR ESPACIO</p><h3>Nueva cabaña</h3>
           <label htmlFor="cabana-name">Nombre o número *</label><input id="cabana-name" value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Cabaña 1" required/>
@@ -756,7 +756,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
 
   return <section className="work-section">
     <button className="back-button" type="button" onClick={onBack}>← Volver a módulos</button>
-    <div className="section-heading"><div><p className="eyebrow">REGISTRO FAMILIAR INDEPENDIENTE</p><h2>Niños acompañantes</h2><p className="work-intro">Registra aquí a los niños que acompañan a los servidores y sus familias. Este registro no se mezcla con Participantes, Inscripciones ni grupos de estudio.</p></div><span className="module-count">{activeChildren.length} niños activos</span></div>
+    <div className="section-heading"><div><p className="eyebrow">REGISTRO FAMILIAR INDEPENDIENTE</p><h2>Niños</h2><p className="work-intro">Registra aquí a los niños de los servidores y sus familias. Este registro no se mezcla con Participantes, Inscripciones ni grupos de estudio.</p></div><span className="module-count">{activeChildren.length} niños activos</span></div>
     {loading?<p className="empty-state">Cargando niños acompañantes…</p>:<>
       {error&&<p className="auth-error" role="alert">{error}</p>}{notice&&<p className="field-hint" role="status">{notice}</p>}
       <div className="finance-toolbar"><label htmlFor="children-cycle">Año</label><select id="children-cycle" value={cycleId} onChange={event=>{setCycleId(event.target.value);onGlobalCycleChange?.(event.target.value);}}>{cycles.map(item=><option key={item.id} value={item.id}>{item.anio} · {item.estado}</option>)}</select><button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button></div>
@@ -2591,7 +2591,7 @@ export default function App() {
           <button className={`sidebar-link ${activeModule === '' ? 'active' : ''}`} type="button" onClick={() => setActiveModule('')}>
             <span className="sidebar-link-number">⌂</span><span>Inicio</span>
           </button>
-          {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños acompañantes'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños acompañantes'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+          {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
             <button
               className={`sidebar-link ${activeModule === module.title ? 'active' : ''}`}
               key={module.number}
@@ -2609,7 +2609,7 @@ export default function App() {
         <GruposEstudio onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
       ) : activeModule === 'Cabañas' ? (
         <Cabanas onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
-      ) : activeModule === 'Niños acompañantes' ? (
+      ) : activeModule === 'Niños' ? (
         <NinosAcompanantes onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
       ) : activeModule === 'Iglesias' ? (
         <section className="work-section">
@@ -3683,7 +3683,7 @@ export default function App() {
               <span className="module-count">09 módulos</span>
             </div>
             <div className="module-grid">
-              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños acompañantes'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños acompañantes'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
                 <button className="module-card module-card-button" key={module.number} type="button" onClick={() => setActiveModule(module.title)}>
                   <span className="module-number">{module.number}</span>
                   <h3>{module.title}</h3>
