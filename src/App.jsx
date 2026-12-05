@@ -708,37 +708,37 @@ function VisitorDemo() {
           error ? <div className="visitor-error"><strong>No fue posible mostrar los datos.</strong><p>{error}</p></div> :
           section === 'Inicio' ? <>
             <p className="eyebrow">SISTEMA DE GESTIÓN · HONDURAS</p><h1>Escuela de la Verdad</h1>
-            <p className="visitor-lead">Consulta general de los registros reales de participantes, localidades, inscripciones y finanzas.</p>
+            <p className="visitor-lead">Consulta general de los registros reales de participantes, iglesias, inscripciones y finanzas.</p>
             <div className="visitor-stats">
-              <article><span>Localidades</span><strong>{data.iglesias.length}</strong><small>Registradas en el sistema</small></article>
+              <article><span>Iglesias</span><strong>{data.iglesias.length}</strong><small>Registradas en el sistema</small></article>
               <article><span>Participantes</span><strong>{cycleParticipantIds.size}</strong><small>Inscritos en {selectedYear}</small></article>
               <article><span>Inscripciones</span><strong>{cycleEnrollmentRows.length}</strong><small>Registros de {selectedYear}</small></article>
               <article><span>Año seleccionado</span><strong>{selectedYear}</strong><small>{selectedYear===2026?'26–31 de diciembre':'Consulta histórica'}</small></article>
             </div>
             <h2>Conoce los módulos</h2><div className="visitor-module-grid">
-              {nav.slice(1).map(([label,number])=><button key={label} onClick={()=>{setSection(label);setSearch('');}}><span>{number}</span><strong>{label}</strong><small>{({Iglesias:'Localidades y cantidad de participantes.',Participantes:'Listado general de personas registradas.',Inscripciones:'Años, niveles y estado de participación.',Finanzas:'Resumen de ingresos, egresos y cuotas.',Reportes:'Resumen por localidad y nivel.','Grupos de estudio':'Grupos históricos y estructura por nivel y sexo.','Cabañas':'Distribución general del alojamiento y capacidad.'})[label]}</small></button>)}
+              {nav.slice(1).map(([label,number])=><button key={label} onClick={()=>{setSection(label);setSearch('');}}><span>{number}</span><strong>{label}</strong><small>{({Iglesias:'Iglesias y cantidad de participantes.',Participantes:'Listado general de personas registradas.',Inscripciones:'Años, niveles y estado de participación.',Finanzas:'Resumen de ingresos, egresos y cuotas.',Reportes:'Resumen por iglesia y nivel.','Grupos de estudio':'Grupos históricos y estructura por nivel y sexo.','Cabañas':'Distribución general del alojamiento y capacidad.'})[label]}</small></button>)}
             </div>
           </> : <>
             <button className="visitor-back" onClick={()=>{setSection('Inicio');setSearch('');}}>← Volver al inicio</button>
             <p className="eyebrow">CONSULTA DE REGISTROS REALES</p><h1>{section}</h1>
             {section === 'Iglesias' && <>
-              <p className="visitor-lead">Localidades registradas y cantidad de participantes asociados.</p>
-              <div className="visitor-table"><div className="visitor-table-head visitor-church-grid"><span>Localidad</span><span>Participantes</span></div>
+              <p className="visitor-lead">Iglesias registradas y cantidad de participantes asociados.</p>
+              <div className="visitor-table"><div className="visitor-table-head visitor-church-grid"><span>Iglesia</span><span>Participantes</span></div>
                 {data.iglesias.map(x=><div className="visitor-table-row visitor-church-grid" key={x.id}><span>{x.nombre}</span><span>{x.participantes}</span></div>)}
               </div>
             </>}
             {section === 'Participantes' && <>
-              <p className="visitor-lead">{cycleParticipantIds.size} participantes inscritos en {selectedYear}. Busca por nombre, localidad o tipo.</p>
-              <input className="visitor-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar participante o localidad…" />
-              <div className="visitor-table visitor-scroll-table"><div className="visitor-table-head visitor-participant-grid"><span>Nombre</span><span>Localidad</span><span>Asiste como</span></div>
+              <p className="visitor-lead">{cycleParticipantIds.size} participantes inscritos en {selectedYear}. Busca por nombre, iglesia o tipo.</p>
+              <input className="visitor-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar participante o iglesia…" />
+              <div className="visitor-table visitor-scroll-table"><div className="visitor-table-head visitor-participant-grid"><span>Nombre</span><span>Iglesia</span><span>Asiste como</span></div>
                 {filteredPeople.map(x=><div className="visitor-table-row visitor-participant-grid" key={x.id}><span>{x.nombre_completo}</span><span>{x.iglesia||'—'}</span><span>{x.tipo_participante||'—'}</span></div>)}
                 {!filteredPeople.length&&<div className="visitor-empty">No se encontraron participantes.</div>}
               </div><p className="visitor-disclaimer">Se omiten teléfonos, fechas de nacimiento y datos de salud.</p>
             </>}
             {section === 'Inscripciones' && <>
               <p className="visitor-lead">Inscripciones registradas por año, iglesia y nivel.</p>
-              <input className="visitor-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar nombre, localidad, año o nivel…" />
-              <div className="visitor-table visitor-scroll-table"><div className="visitor-table-head visitor-enrollment-grid"><span>Año</span><span>Participante</span><span>Localidad</span><span>Nivel</span><span>Estado</span></div>
+              <input className="visitor-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar nombre, iglesia, año o nivel…" />
+              <div className="visitor-table visitor-scroll-table"><div className="visitor-table-head visitor-enrollment-grid"><span>Año</span><span>Participante</span><span>Iglesia</span><span>Nivel</span><span>Estado</span></div>
                 {filteredEnrollments.map(x=><div className="visitor-table-row visitor-enrollment-grid" key={x.id}><span>{x.anio}</span><span>{x.nombre_completo}</span><span>{x.iglesia||'—'}</span><span>{x.nivel?x.nivel_numero+'. '+x.nivel:'Sin nivel'}</span><span>{x.estado}</span></div>)}
                 {!filteredEnrollments.length&&<div className="visitor-empty">No se encontraron inscripciones.</div>}
               </div>
@@ -776,9 +776,9 @@ function VisitorDemo() {
                 </div>}
             </>}
             {section === 'Reportes' && <>
-              <p className="visitor-lead">Consulta los registros del año {selectedYear} por localidad, nivel y tipo de participación.</p>
-              <h2>Participantes por localidad</h2>
-              <div className="visitor-table visitor-report-scroll"><div className="visitor-table-head visitor-church-grid"><span>Localidad</span><span>Participantes</span><span>Estado</span></div>
+              <p className="visitor-lead">Consulta los registros del año {selectedYear} por iglesia, nivel y tipo de participación.</p>
+              <h2>Participantes por iglesia</h2>
+              <div className="visitor-table visitor-report-scroll"><div className="visitor-table-head visitor-church-grid"><span>Iglesia</span><span>Participantes</span><span>Estado</span></div>
                 {data.iglesias.map(x=><button type="button" className={`visitor-table-row visitor-church-grid visitor-report-select ${reportSelection.type==='localidad'&&reportSelection.value===x.nombre?'visitor-report-selected':''}`} key={x.id} onClick={()=>setReportSelection(reportSelection.type==='localidad'&&reportSelection.value===x.nombre?{type:'',value:''}:{type:'localidad',value:x.nombre})}><span>{x.nombre}</span><span>{cycleEnrollmentRows.filter(y=>y.iglesia===x.nombre).length}</span></button>)}
               </div>
               <h2 className="visitor-subheading">Inscripciones por nivel</h2><div className="visitor-levels visitor-report-scroll">
