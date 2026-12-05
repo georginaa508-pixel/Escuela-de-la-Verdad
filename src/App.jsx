@@ -1718,30 +1718,41 @@ export default function App() {
       supabase.from('participantes').select('id, nombre_completo, iglesia_id'),
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
     ]);
-    if (cycleErr || feeErr || feeConfigErr || paymentErr || movementErr || enrollmentErr || participantErr || localityErr) {
-      setFinanceError('No se pudieron cargar todos los datos financieros. Verifica los permisos del perfil de Finanzas.');
-    } else {
-      setFinanceCycles(cycleRows || []);
-      setFinanceCycleId((current) => current || cycleRows?.[0]?.id || '');
-      setFinanceLocalities((localityRows || []).filter((item) => item.activa !== false));
-      const localityMap = new Map((localityRows || []).map((item) => [item.id, item.nombre]));
-      const participantMap = new Map((participantRows || []).map((p) => [p.id, { nombre: p.nombre_completo, iglesia_id: p.iglesia_id, localidad: localityMap.get(p.iglesia_id) || 'Sin localidad' }]));
-      const enrollmentMap = new Map((enrollmentRows || []).map((item) => [item.id, {
-        ...item, participante: participantMap.get(item.participante_id)?.nombre || 'Participante',
-        iglesia_id: participantMap.get(item.participante_id)?.iglesia_id || '',
-        localidad: participantMap.get(item.participante_id)?.localidad || 'Sin localidad',
-      }]));
-      setFinanceEnrollments([...enrollmentMap.values()]);
-      setFinanceFeeConfigs(feeConfigRows || []);
-      const activeCycleForFee = financeCycleId || cycleRows?.[0]?.id || '';
-      const activeFeeConfig = (feeConfigRows || []).find((item) => item.ciclo_id === activeCycleForFee);
-      setFinanceGeneralFeeAmount(String(activeFeeConfig?.monto_general ?? 4000));
-      setFinanceFees((feeRows || []).map((fee) => ({
-        ...fee, enrollment: enrollmentMap.get(fee.inscripcion_id),
-      })));
-      setFinancePayments(paymentRows || []);
-      setFinanceMovements(movementRows || []);
+
+    // Los ciclos y localidades deben mostrarse aunque falle otra consulta financiera.
+    if (cycleErr) {
+      setFinanceCycles([]);
+      setFinanceError('No se pudieron cargar los ciclos. Verifica los permisos de acceso a ciclos escolares.');
+      setFinanceLoading(false);
+      return;
     }
+
+    const cycles = cycleRows || [];
+    setFinanceCycles(cycles);
+    setFinanceCycleId((current) => current || globalCycleId || cycles.find((item) => item.anio === 2026)?.id || cycles[0]?.id || '');
+    if (!localityErr) setFinanceLocalities((localityRows || []).filter((item) => item.activa !== false));
+
+    if (feeErr || feeConfigErr || paymentErr || movementErr || enrollmentErr || participantErr || localityErr) {
+      setFinanceError('Los ciclos están cargados, pero faltan datos financieros. Verifica los permisos de las tablas de cuotas, pagos, movimientos, inscripciones, participantes e iglesias.');
+      setFinanceLoading(false);
+      return;
+    }
+
+    const localityMap = new Map((localityRows || []).map((item) => [item.id, item.nombre]));
+    const participantMap = new Map((participantRows || []).map((p) => [p.id, { nombre: p.nombre_completo, iglesia_id: p.iglesia_id, localidad: localityMap.get(p.iglesia_id) || 'Sin localidad' }]));
+    const enrollmentMap = new Map((enrollmentRows || []).map((item) => [item.id, {
+      ...item, participante: participantMap.get(item.participante_id)?.nombre || 'Participante',
+      iglesia_id: participantMap.get(item.participante_id)?.iglesia_id || '',
+      localidad: participantMap.get(item.participante_id)?.localidad || 'Sin localidad',
+    }]));
+    setFinanceEnrollments([...enrollmentMap.values()]);
+    setFinanceFeeConfigs(feeConfigRows || []);
+    const activeCycleForFee = financeCycleId || globalCycleId || cycles.find((item) => item.anio === 2026)?.id || cycles[0]?.id || '';
+    const activeFeeConfig = (feeConfigRows || []).find((item) => item.ciclo_id === activeCycleForFee);
+    setFinanceGeneralFeeAmount(String(activeFeeConfig?.monto_general ?? 4000));
+    setFinanceFees((feeRows || []).map((fee) => ({ ...fee, enrollment: enrollmentMap.get(fee.inscripcion_id) })));
+    setFinancePayments(paymentRows || []);
+    setFinanceMovements(movementRows || []);
     setFinanceLoading(false);
   }
 
