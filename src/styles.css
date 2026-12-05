@@ -115,14 +115,14 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 .duplicate-confirm input { accent-color: #356b5c; }
 .participant-submit { display: flex; justify-content: flex-end; }
 .participant-list { margin-top: 18px; border: 1px solid #e0e6de; border-radius: 12px; background: #fff; overflow: hidden; }
-.participant-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid #edf0eb; }
+.participant-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 12px; border-bottom: 1px solid #edf0eb; }
 .participant-row:last-child { border-bottom: 0; }
-.participant-info { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.participant-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
 .participant-info strong { color: #29483d; font-size: 13px; font-weight: 600; }
 .participant-info > span:not(.status-active):not(.status-inactive) { color: #7a8980; font-size: 11px; }
 @media (max-width: 760px) {
   .participant-fields { grid-template-columns: 1fr; }
-  .participant-row { padding: 15px; }
+  .participant-row { padding: 7px 10px; }
 }
 
 
