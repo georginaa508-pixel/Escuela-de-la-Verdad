@@ -67,11 +67,11 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setLoading(true);
     setError('');
     const [cycleResult, levelResult, groupResult, peopleResult, enrollmentResult, churchResult] = await Promise.all([
-      supabase.from('años_escolares').select('id,anio,estado').order('anio',{ascending:false}),
+      supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('niveles').select('id,numero,nombre').order('numero'),
-      supabase.from('grupos_estudio').select('id,año_id,nivel_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
+      supabase.from('grupos_estudio').select('id,ciclo_id,nivel_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
       supabase.from('participantes').select('id,nombre_completo,sexo,activo,fecha_nacimiento,iglesia_id,tipo_participante,necesita_libro,anio_escolar,sistema_educativo'),
-      supabase.from('inscripciones').select('id,participante_id,año_id,nivel_id,estado,tipo_inscripcion'),
+      supabase.from('inscripciones').select('id,participante_id,ciclo_id,nivel_id,estado,tipo_inscripcion'),
       supabase.from('iglesias').select('id,nombre')
     ]);
     const failed = [cycleResult,levelResult,groupResult,peopleResult,enrollmentResult,churchResult].find(x => x.error);
@@ -104,18 +104,18 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   useEffect(() => { if (globalCycleId && globalCycleId !== cycleId) setCycleId(globalCycleId); }, [globalCycleId]);
 
   const selectedCycle = cycles.find(x => x.id === cycleId);
-  const cycleGroups = groups.filter(x => x.año_id === cycleId);
+  const cycleGroups = groups.filter(x => x.ciclo_id === cycleId);
   const orderedGroups = [...cycleGroups].sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
   const groupsByLevel = levels.map(level => ({ ...level, groups: orderedGroups.filter(group => group.nivel_id === level.id) })).filter(level => level.groups.length);
   const candidatesFor = group => {
     // Una persona asignada a cualquier grupo del año deja de estar disponible
     // en todos los demás niveles y grupos.
     const assigned = new Set(groups
-      .filter(x => x.año_id === group.año_id)
+      .filter(x => x.ciclo_id === group.ciclo_id)
       .flatMap(x => (x.grupo_estudio_integrantes || []).map(m => m.participante_id).filter(Boolean)));
 
     const eligible = enrollments.filter(e => {
-      if (e.año_id !== group.año_id || e.estado === 'retirado' || assigned.has(e.participante_id)) return false;
+      if (e.ciclo_id !== group.ciclo_id || e.estado === 'retirado' || assigned.has(e.participante_id)) return false;
       if (e.tipo_inscripcion === 'joven') return e.nivel_id === group.nivel_id;
       if (['servidor', 'entrenante'].includes(e.tipo_inscripcion)) {
         // Servidores con libro/nivel: solo en ese nivel.
@@ -145,7 +145,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setError('');
     setNotice('');
     const result = await supabase.from('grupos_estudio').insert({
-      año_id: cycleId, nivel_id: level.id, nivel_numero: level.numero,
+      ciclo_id: cycleId, nivel_id: level.id, nivel_numero: level.numero,
       nivel_nombre: level.nombre, sexo: newSex, nombre: 'Grupo ' + provisionalNumber,
       numero: provisionalNumber, historico: false
     }).select('id').single();
@@ -160,7 +160,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     // nivel conservan su orden previo y el nuevo queda al final de ese nivel.
     const refreshed = await supabase.from('grupos_estudio')
       .select('id,nivel_numero,numero')
-      .eq('año_id', cycleId).eq('sexo', newSex).eq('historico', false);
+      .eq('ciclo_id', cycleId).eq('sexo', newSex).eq('historico', false);
     if (refreshed.error) {
       setError('El grupo se creó, pero no se pudo reorganizar la numeración. Pulsa Actualizar e inténtalo de nuevo.');
       setRestoreScrollY(window.scrollY);
@@ -223,7 +223,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setSaving(true);
     setError('');
     setNotice('');
-    const removed = await supabase.from('grupos_estudio').delete().eq('id', group.id).eq('año_id', cycleId).select('id').maybeSingle();
+    const removed = await supabase.from('grupos_estudio').delete().eq('id', group.id).eq('ciclo_id', cycleId).select('id').maybeSingle();
     if (removed.error || !removed.data) {
       setError('No se pudo eliminar el grupo. Actualiza los datos e inténtalo de nuevo.');
       setSaving(false);
@@ -233,7 +233,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     // Recalcula el correlativo del mismo sexo en todos los niveles.
     const refreshed = await supabase.from('grupos_estudio')
       .select('id,nivel_numero,numero')
-      .eq('año_id', cycleId).eq('sexo', group.sexo).eq('historico', false);
+      .eq('ciclo_id', cycleId).eq('sexo', group.sexo).eq('historico', false);
     if (refreshed.error) {
       setError('El grupo se eliminó, pero no se pudo reorganizar la numeración. Pulsa Actualizar.');
       await loadData();
@@ -275,7 +275,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setSaving(true);
     setError('');
     const result = await supabase.from('grupo_estudio_integrantes').insert({
-      año_id: group.año_id, grupo_id: group.id, participante_id: person.id,
+      ciclo_id: group.ciclo_id, grupo_id: group.id, participante_id: person.id,
       nombre_integrante: person.nombre_completo, tipo_integrante: person.tipo
     });
     if (result.error) setError(result.error.code === '23505'
@@ -299,7 +299,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     setError('');
     setNotice('');
     const assignedResult = await supabase.from('grupo_estudio_integrantes')
-      .select('id').eq('año_id', cycleId).eq('participante_id', person.id).limit(1);
+      .select('id').eq('ciclo_id', cycleId).eq('participante_id', person.id).limit(1);
     if (assignedResult.error) {
       setError('No se pudo comprobar si el servidor ya está en un grupo. Actualiza e inténtalo de nuevo.');
       setSaving(false);
@@ -313,7 +313,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       return;
     }
     const result = await supabase.from('inscripciones').update({ nivel_id: targetLevel.id })
-      .eq('id', person.inscripcionId).eq('año_id', cycleId).select('id').maybeSingle();
+      .eq('id', person.inscripcionId).eq('ciclo_id', cycleId).select('id').maybeSingle();
     if (result.error || !result.data) {
       setError('No se pudo cambiar el nivel del servidor. Verifica los permisos y vuelve a intentarlo.');
     } else {
@@ -542,10 +542,10 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
     setLoading(true);
     setError('');
     const [cycleResult, cabinResult, groupResult, assignmentResult] = await Promise.all([
-      supabase.from('años_escolares').select('id,anio,estado').order('anio',{ascending:false}),
+      supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('cabanas').select('*').order('sexo').order('nombre'),
-      supabase.from('grupos_estudio').select('id,año_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id)').order('nivel_numero').order('sexo').order('numero'),
-      supabase.from('cabana_grupos').select('id,año_id,cabana_id,grupo_id')
+      supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id)').order('nivel_numero').order('sexo').order('numero'),
+      supabase.from('cabana_grupos').select('id,ciclo_id,cabana_id,grupo_id')
     ]);
     const failed = [cycleResult,cabinResult,groupResult,assignmentResult].find(x=>x.error);
     if (failed) setError('No se pudo cargar el módulo de cabañas. Verifica los permisos y vuelve a actualizar.');
@@ -562,9 +562,9 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   useEffect(()=>{loadData();},[]);
   useEffect(()=>{if(globalCycleId&&globalCycleId!==cycleId)setCycleId(globalCycleId);},[globalCycleId]);
   const selectedCycle = cycles.find(x=>x.id===cycleId);
-  const cycleCabanas = cabanas.filter(x=>x.año_id===cycleId);
-  const cycleGroups = groups.filter(x=>x.año_id===cycleId && !x.historico);
-  const cycleAssignments = assignments.filter(x=>x.año_id===cycleId);
+  const cycleCabanas = cabanas.filter(x=>x.ciclo_id===cycleId);
+  const cycleGroups = groups.filter(x=>x.ciclo_id===cycleId && !x.historico);
+  const cycleAssignments = assignments.filter(x=>x.ciclo_id===cycleId);
   const assignedGroups = new Set(cycleAssignments.map(x=>x.grupo_id));
   const groupSize = group => (group.grupo_estudio_integrantes||[]).length;
   const assignedTo = cabana => cycleAssignments.filter(x=>x.cabana_id===cabana.id).map(x=>groups.find(g=>g.id===x.grupo_id)).filter(Boolean);
@@ -575,7 +575,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
     event.preventDefault();
     if (!cycleId || !name.trim() || Number(capacity)<1) return;
     setSaving(true); setError(''); setNotice('');
-    const result=await supabase.from('cabanas').insert({año_id:cycleId,nombre:name.trim(),sexo,capacidad:Number(capacity),ubicacion:location.trim()||null});
+    const result=await supabase.from('cabanas').insert({ciclo_id:cycleId,nombre:name.trim(),sexo,capacidad:Number(capacity),ubicacion:location.trim()||null});
     if(result.error) setError(result.error.code==='23505'?'Ya existe una cabaña con ese nombre para este sexo y año.':'No se pudo guardar la cabaña.');
     else {setName('');setLocation('');setNotice('Cabaña agregada.');await loadData();}
     setSaving(false);
@@ -587,7 +587,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
     const cabin=cycleCabanas.find(x=>x.id===selectedCabana);
     const group=cycleGroups.find(x=>x.id===selectedGroup);
     if(!cabin||!group||cabin.sexo!==group.sexo){setError('La cabaña y el grupo deben corresponder al mismo sexo.');setSaving(false);return;}
-    const result=await supabase.from('cabana_grupos').insert({año_id:cycleId,cabana_id:selectedCabana,grupo_id:selectedGroup});
+    const result=await supabase.from('cabana_grupos').insert({ciclo_id:cycleId,cabana_id:selectedCabana,grupo_id:selectedGroup});
     if(result.error) setError(result.error.message?.includes('capacidad')?'La capacidad no alcanza para alojar al grupo completo. Selecciona una cabaña con más lugares.':result.error.message?.includes('otro sexo')?'No se puede mezclar hermanos y hermanas en una misma cabaña.':'No se pudo asignar el grupo. Verifica si ya está alojado.');
     else {setSelectedGroup('');setNotice('Grupo asignado completo.');await loadData();}
     setSaving(false);
@@ -1189,7 +1189,7 @@ export default function App() {
   useEffect(() => {
     if (!session?.user?.id) return undefined;
     let active = true;
-    supabase.from('años_escolares').select('id, anio, estado').order('anio', { ascending: false }).then(({ data, error: cycleError }) => {
+    supabase.from('ciclos_escolares').select('id, anio, estado').order('anio', { ascending: false }).then(({ data, error: cycleError }) => {
       if (!active || cycleError) return;
       const rows = data || [];
       setGlobalCycles(rows);
@@ -1218,7 +1218,7 @@ export default function App() {
       supabase.from('iglesias').select('id, nombre, created_at').order('nombre', { ascending: true }),
       supabase.from('responsables_iglesia').select('id, iglesia_id, nombre, telefono').order('nombre'),
       globalCycleId
-        ? supabase.from('inscripciones').select('participante_id').eq('año_id', globalCycleId)
+        ? supabase.from('inscripciones').select('participante_id').eq('ciclo_id', globalCycleId)
         : Promise.resolve({ data: [], error: null }),
       supabase.from('participantes').select('id, iglesia_id'),
     ]);
@@ -1264,7 +1264,7 @@ export default function App() {
         .select('id, nombre, activa')
         .order('nombre', { ascending: true }),
       globalCycleId
-        ? supabase.from('inscripciones').select('participante_id, nivel_id').eq('año_id', globalCycleId)
+        ? supabase.from('inscripciones').select('participante_id, nivel_id').eq('ciclo_id', globalCycleId)
         : Promise.resolve({ data: [], error: null }),
       supabase.from('niveles').select('id, numero, nombre').order('numero', { ascending: true }),
     ]);
@@ -1319,14 +1319,14 @@ export default function App() {
         .select('id, codigo, nombre_completo, iglesia_id, tipo_participante, activo')
         .order('nombre_completo', { ascending: true }),
       supabase.from('iglesias').select('id, nombre, activa'),
-      supabase.from('años_escolares')
+      supabase.from('ciclos_escolares')
         .select('id, anio, fecha_inicio, fecha_fin, estado')
         .order('anio', { ascending: false }),
       supabase.from('niveles')
         .select('id, numero, nombre, activo')
         .order('numero', { ascending: true }),
       supabase.from('inscripciones')
-        .select('id, participante_id, año_id, nivel_id, estado, observaciones, tipo_inscripcion, tipo_participacion, created_at')
+        .select('id, participante_id, ciclo_id, nivel_id, estado, observaciones, tipo_inscripcion, tipo_participacion, created_at')
         .order('created_at', { ascending: false }),
       supabase.from('inscripcion_dias').select('inscripcion_id, fecha, jornada'),
     ]);
@@ -1353,7 +1353,7 @@ export default function App() {
       });
       const rows = (enrollmentData ?? []).map((enrollment) => {
         const participant = participantsWithChurch.find((item) => item.id === enrollment.participante_id);
-        const cycle = cycles.find((item) => item.id === enrollment.año_id);
+        const cycle = cycles.find((item) => item.id === enrollment.ciclo_id);
         const level = levels.find((item) => item.id === enrollment.nivel_id);
         return {
           ...enrollment,
@@ -1431,7 +1431,7 @@ export default function App() {
   }
 
   const enrolledParticipantIds = new Set(
-    enrollments.filter((item) => item.año_id === enrollmentCycleId).map((item) => item.participante_id)
+    enrollments.filter((item) => item.ciclo_id === enrollmentCycleId).map((item) => item.participante_id)
   );
   const churchParticipants = enrollmentParticipants.filter(
     (participant) => participant.activo && participant.iglesia_id === enrollmentChurchId
@@ -1446,7 +1446,7 @@ export default function App() {
     && eligibleChurchParticipants.every((participant) => selectedEnrollmentIds.includes(participant.id));
   const selectedCycle = enrollmentCycles.find((cycle) => cycle.id === enrollmentCycleId);
   const selectedCycleDates = getCycleDates(selectedCycle?.fecha_inicio, selectedCycle?.fecha_fin);
-  const courseCycleEnrollments = enrollments.filter((item) => item.año_id === enrollmentCycleId
+  const courseCycleEnrollments = enrollments.filter((item) => item.ciclo_id === enrollmentCycleId
     && ['joven', 'servidor', 'entrenante'].includes(item.tipo_inscripcion));
 
   async function handleBulkAddEnrollments(event) {
@@ -1467,7 +1467,7 @@ export default function App() {
       if (!isSupport && courseParticipation === 'medio_tiempo' && !hasSelectedDays) return null;
       return tipoInscripcion && (isSupport || level) ? {
         participante_id: participant.id,
-        año_id: enrollmentCycleId,
+        ciclo_id: enrollmentCycleId,
         nivel_id: level?.id || null,
         tipo_inscripcion: tipoInscripcion,
         tipo_participacion: isSupport ? supportParticipation : (courseParticipation === 'medio_tiempo' ? 'medio_tiempo' : null),
@@ -1519,7 +1519,7 @@ export default function App() {
   }
 
   function startCycleClosure() {
-    const currentCycleRows = enrollments.filter((item) => item.año_id === enrollmentCycleId && ['joven', 'servidor', 'entrenante'].includes(item.tipo_inscripcion));
+    const currentCycleRows = enrollments.filter((item) => item.ciclo_id === enrollmentCycleId && ['joven', 'servidor', 'entrenante'].includes(item.tipo_inscripcion));
     const existingExceptions = {};
     currentCycleRows.forEach((item) => {
       if (item.tipo_participacion && item.tipo_participacion !== 'tiempo_completo') {
@@ -1532,7 +1532,7 @@ export default function App() {
   }
 
   async function handleSaveCycleClosure() {
-    const cycleRows = enrollments.filter((item) => item.año_id === closingCycleId && ['joven', 'servidor', 'entrenante'].includes(item.tipo_inscripcion));
+    const cycleRows = enrollments.filter((item) => item.ciclo_id === closingCycleId && ['joven', 'servidor', 'entrenante'].includes(item.tipo_inscripcion));
     if (cycleRows.length === 0) {
       setEnrollmentError('Este año no tiene inscripciones para cerrar.');
       return;
@@ -1777,12 +1777,12 @@ export default function App() {
       { data: participantRows, error: participantErr },
       { data: localityRows, error: localityErr },
     ] = await Promise.all([
-      supabase.from('años_escolares').select('id, anio, estado').order('anio', { ascending: false }),
+      supabase.from('ciclos_escolares').select('id, anio, estado').order('anio', { ascending: false }),
       supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_base, monto_final'),
-      supabase.from('configuracion_cuotas').select('año_id, monto_general'),
+      supabase.from('configuracion_cuotas').select('ciclo_id, monto_general'),
       supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago, metodo, referencia').order('fecha_pago', { ascending: false }),
-      supabase.from('movimientos_financieros').select('id, año_id, tipo, concepto, monto, fecha, metodo, referencia, observaciones').order('fecha', { ascending: false }),
-      supabase.from('inscripciones').select('id, participante_id, año_id, tipo_inscripcion, nivel_id'),
+      supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha, metodo, referencia, observaciones').order('fecha', { ascending: false }),
+      supabase.from('inscripciones').select('id, participante_id, ciclo_id, tipo_inscripcion, nivel_id'),
       supabase.from('participantes').select('id, nombre_completo, iglesia_id'),
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
     ]);
@@ -1816,7 +1816,7 @@ export default function App() {
     setFinanceEnrollments([...enrollmentMap.values()]);
     setFinanceFeeConfigs(feeConfigRows || []);
     const activeCycleForFee = financeCycleId || globalCycleId || cycles.find((item) => item.anio === 2026)?.id || cycles[0]?.id || '';
-    const activeFeeConfig = (feeConfigRows || []).find((item) => item.año_id === activeCycleForFee);
+    const activeFeeConfig = (feeConfigRows || []).find((item) => item.ciclo_id === activeCycleForFee);
     setFinanceGeneralFeeAmount(String(activeFeeConfig?.monto_general ?? 4000));
     setFinanceFees((feeRows || []).map((fee) => ({ ...fee, enrollment: enrollmentMap.get(fee.inscripcion_id) })));
     setFinancePayments(paymentRows || []);
@@ -1846,15 +1846,15 @@ export default function App() {
       { data: movements, error: movementsError },
       { data: studyGroups, error: studyGroupsError },
     ] = await Promise.all([
-      supabase.from('años_escolares').select('id, anio, estado').order('anio', { ascending: false }),
+      supabase.from('ciclos_escolares').select('id, anio, estado').order('anio', { ascending: false }),
       supabase.from('participantes').select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at'),
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('niveles').select('id, numero, nombre, activo').order('numero', { ascending: true }) : Promise.resolve({ data: [], error: null }),
-      supabase.from('inscripciones').select('id, participante_id, año_id, nivel_id, tipo_inscripcion, tipo_participacion, estado'),
+      supabase.from('inscripciones').select('id, participante_id, ciclo_id, nivel_id, tipo_inscripcion, tipo_participacion, estado'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_final'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago'),
-      profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('movimientos_financieros').select('id, año_id, tipo, concepto, monto, fecha'),
-      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('grupos_estudio').select('id,año_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero') : Promise.resolve({ data: [], error: null }),
+      profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha'),
+      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero') : Promise.resolve({ data: [], error: null }),
     ]);
     if (cyclesError || participantsError || churchesError || levelsError || enrollmentsError || (profile?.rol !== 'consulta' && (feesError || paymentsError || movementsError)) || studyGroupsError) {
       setReportError('No se pudieron cargar todos los datos para los reportes. Verifica los permisos de acceso e inténtalo nuevamente.');
@@ -1878,8 +1878,8 @@ export default function App() {
   }, [activeModule, profile, globalCycleId]);
 
   const reportCycle = reportCycles.find((cycle) => cycle.id === reportCycleId);
-  const reportCycleStudyGroups = reportStudyGroups.filter((group) => group.año_id === reportCycleId).sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
-  const reportCycleEnrollments = reportEnrollments.filter((item) => item.año_id === reportCycleId);
+  const reportCycleStudyGroups = reportStudyGroups.filter((group) => group.ciclo_id === reportCycleId).sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
+  const reportCycleEnrollments = reportEnrollments.filter((item) => item.ciclo_id === reportCycleId);
   const reportEnrollmentByParticipant = new Map(reportCycleEnrollments.map((item) => [item.participante_id, item]));
   const reportActiveParticipants = reportParticipants.filter((item) => item.activo !== false && reportEnrollmentByParticipant.has(item.id));
   const reportFilteredParticipants = reportActiveParticipants
@@ -1964,8 +1964,8 @@ export default function App() {
   const reportCyclePayments = reportPayments.filter((payment) => reportCycleFeeIds.has(payment.cuota_inscripcion_id));
   const reportTotalFees = reportCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0), 0);
   const reportTotalPaid = reportCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0), 0);
-  const reportOtherIncome = reportMovements.filter((item) => item.año_id === reportCycleId && item.tipo !== 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
-  const reportExpenses = reportMovements.filter((item) => item.año_id === reportCycleId && item.tipo === 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
+  const reportOtherIncome = reportMovements.filter((item) => item.ciclo_id === reportCycleId && item.tipo !== 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
+  const reportExpenses = reportMovements.filter((item) => item.ciclo_id === reportCycleId && item.tipo === 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
   const reportIncome = reportTotalPaid + reportOtherIncome;
 
   function openReportPreview(sectionId, title, autoPrint = false) {
@@ -2079,7 +2079,7 @@ export default function App() {
     setFinanceSaving(true);
     setFinanceError('');
     const { error: saveError } = await supabase.from('movimientos_financieros').insert({
-      año_id: financeCycleId,
+      ciclo_id: financeCycleId,
       tipo: financeMovementType,
       concepto: financeConcept.trim(),
       monto: amount,
@@ -2110,8 +2110,8 @@ export default function App() {
     setFinanceSavingFeeConfig(true);
     setFinanceError('');
     const { error: saveError } = await supabase.from('configuracion_cuotas').upsert(
-      { año_id: financeCycleId, monto_general: amount },
-      { onConflict: 'año_id' }
+      { ciclo_id: financeCycleId, monto_general: amount },
+      { onConflict: 'ciclo_id' }
     );
     if (saveError) {
       setFinanceError('No se pudo guardar la cuota general. Verifica los permisos del perfil.');
@@ -2124,7 +2124,7 @@ export default function App() {
 
   async function handleAssignStandardFees() {
     if (!financeCycleId) return;
-    const config = financeFeeConfigs.find((item) => item.año_id === financeCycleId);
+    const config = financeFeeConfigs.find((item) => item.ciclo_id === financeCycleId);
     const generalAmount = Number(config?.monto_general);
     if (!config || !Number.isFinite(generalAmount) || generalAmount <= 0) {
       setFinanceError('Primero debe configurarse una cuota general válida para este año.');
@@ -2132,7 +2132,7 @@ export default function App() {
     }
     const existingEnrollmentIds = new Set(financeFees.map((fee) => fee.inscripcion_id));
     const pendingAssignments = financeEnrollments.filter((item) =>
-      item.año_id === financeCycleId
+      item.ciclo_id === financeCycleId
       && ['joven', 'servidor'].includes(item.tipo_inscripcion)
       && !existingEnrollmentIds.has(item.id)
     );
@@ -2176,10 +2176,10 @@ export default function App() {
     setFinanceSaving(false);
   }
 
-  const financeCycleFees = financeFees.filter((fee) => fee.enrollment?.año_id === financeCycleId);
+  const financeCycleFees = financeFees.filter((fee) => fee.enrollment?.ciclo_id === financeCycleId);
   const financeFilteredCycleFees = financeCycleFees.filter((fee) => !financeBalancesLocalityId || fee.enrollment?.iglesia_id === financeBalancesLocalityId);
-  const financeUnassignedStandardCount = financeEnrollments.filter((item) => item.año_id === financeCycleId && ['joven', 'servidor'].includes(item.tipo_inscripcion) && !financeFees.some((fee) => fee.inscripcion_id === item.id)).length;
-  const financeCycleMovements = financeMovements.filter((item) => item.año_id === financeCycleId);
+  const financeUnassignedStandardCount = financeEnrollments.filter((item) => item.ciclo_id === financeCycleId && ['joven', 'servidor'].includes(item.tipo_inscripcion) && !financeFees.some((fee) => fee.inscripcion_id === item.id)).length;
+  const financeCycleMovements = financeMovements.filter((item) => item.ciclo_id === financeCycleId);
   const financeCyclePayments = financePayments.filter((payment) => financeCycleFees.some((fee) => fee.id === payment.cuota_inscripcion_id));
   const financePaidByQuota = new Map(financeCyclePayments.reduce((map, payment) => {
     map.set(payment.cuota_inscripcion_id, (map.get(payment.cuota_inscripcion_id) || 0) + Number(payment.monto || 0));
@@ -2486,9 +2486,9 @@ export default function App() {
               {financeUnassignedStandardCount > 0 && (
                 <section className="profile-card finance-records">
                   <p className="eyebrow">ASIGNACIÓN DE CUOTAS</p>
-                  <p>Hay {financeUnassignedStandardCount} inscripciones de Jóvenes y Servidores sin cuota asignada. Se aplicará la cuota general configurada de L {Number(financeFeeConfigs.find((item) => item.año_id === financeCycleId)?.monto_general || 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })} a cada una. Los Entrenantes y los ajustes individuales se gestionarán por separado.</p>
-                  <button className="primary-button" type="button" onClick={handleAssignStandardFees} disabled={financeAssigningFees || !financeFeeConfigs.some((item) => item.año_id === financeCycleId && Number.isFinite(Number(item.monto_general)) && Number(item.monto_general) > 0)}>{financeAssigningFees ? 'Asignando cuotas…' : 'Asignar cuotas generales'}</button>
-                  {!financeFeeConfigs.some((item) => item.año_id === financeCycleId && Number.isFinite(Number(item.monto_general)) && Number(item.monto_general) > 0) && <p className="field-hint">Primero debe configurarse una cuota general válida para este año.</p>}
+                  <p>Hay {financeUnassignedStandardCount} inscripciones de Jóvenes y Servidores sin cuota asignada. Se aplicará la cuota general configurada de L {Number(financeFeeConfigs.find((item) => item.ciclo_id === financeCycleId)?.monto_general || 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })} a cada una. Los Entrenantes y los ajustes individuales se gestionarán por separado.</p>
+                  <button className="primary-button" type="button" onClick={handleAssignStandardFees} disabled={financeAssigningFees || !financeFeeConfigs.some((item) => item.ciclo_id === financeCycleId && Number.isFinite(Number(item.monto_general)) && Number(item.monto_general) > 0)}>{financeAssigningFees ? 'Asignando cuotas…' : 'Asignar cuotas generales'}</button>
+                  {!financeFeeConfigs.some((item) => item.ciclo_id === financeCycleId && Number.isFinite(Number(item.monto_general)) && Number(item.monto_general) > 0) && <p className="field-hint">Primero debe configurarse una cuota general válida para este año.</p>}
                 </section>
               )}
               <div className="finance-summary-grid">
@@ -2772,7 +2772,7 @@ export default function App() {
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
           <div className="section-heading">
             <div><p className="eyebrow">REGISTRO ANUAL</p><h2>Inscripciones</h2><p className="work-intro">Registra a cada participante en el año y el sistema asignará su nivel según su historial.</p></div>
-            <span className="module-count">{enrollments.filter((item) => item.año_id === enrollmentCycleId).length} inscritas</span>
+            <span className="module-count">{enrollments.filter((item) => item.ciclo_id === enrollmentCycleId).length} inscritas</span>
           </div>
 
           {profile?.rol === 'coordinacion_general' && <div className="enrollment-form-toggle"><button className="primary-button" type="button" onClick={() => setShowEnrollmentForm((current) => !current)}>{showEnrollmentForm ? 'Cerrar inscripción' : '+ Registrar inscripciones'}</button></div>}
@@ -2977,7 +2977,7 @@ export default function App() {
                     <span><strong>{Object.keys(closureExceptions).length}</strong> excepciones</span>
                   </div>
                   <div className="cycle-exception-list">
-                    {enrollments.filter((item) => item.año_id === closingCycleId && ['joven', 'servidor', 'entrenante'].includes(item.tipo_inscripcion)).map((item) => {
+                    {enrollments.filter((item) => item.ciclo_id === closingCycleId && ['joven', 'servidor', 'entrenante'].includes(item.tipo_inscripcion)).map((item) => {
                       const exceptionValue = closureExceptions[item.id] || '';
                       return (
                         <div className="cycle-exception-row" key={item.id}>
@@ -3027,7 +3027,7 @@ export default function App() {
             {enrollmentsLoading ? <p className="empty-state">Cargando inscripciones…</p> : enrollments.length === 0 ? (
               <div className="empty-state"><strong>Aún no hay inscripciones registradas.</strong><span>Cuando registres una, aparecerá aquí.</span></div>
             ) : (
-              enrollments.filter((enrollment) => enrollment.año_id === enrollmentCycleId).map((enrollment) => (
+              enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId).map((enrollment) => (
                 <article className="enrollment-row" key={enrollment.id}>
                   <div className="enrollment-main">
                     <strong>{enrollment.participante}</strong>
