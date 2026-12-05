@@ -60,6 +60,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [restoreScrollY, setRestoreScrollY] = useState(null);
 
   async function loadData() {
     setLoading(true);
@@ -93,6 +94,12 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   }
 
   useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    if (!loading && restoreScrollY !== null) {
+      window.scrollTo({ top: restoreScrollY, behavior: 'auto' });
+      setRestoreScrollY(null);
+    }
+  }, [loading, restoreScrollY]);
   useEffect(() => { if (globalCycleId && globalCycleId !== cycleId) setCycleId(globalCycleId); }, [globalCycleId]);
 
   const selectedCycle = cycles.find(x => x.id === cycleId);
@@ -154,6 +161,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       .eq('ciclo_id', cycleId).eq('sexo', newSex).eq('historico', false);
     if (refreshed.error) {
       setError('El grupo se creó, pero no se pudo reorganizar la numeración. Pulsa Actualizar e inténtalo de nuevo.');
+      setRestoreScrollY(window.scrollY);
       await loadData();
       setSaving(false);
       return;
@@ -176,6 +184,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     ));
     if (temporaryUpdates.some(update => update.error || !update.data)) {
       setError('El grupo se creó, pero no se pudo preparar la renumeración. Actualiza e inténtalo de nuevo.');
+      setRestoreScrollY(window.scrollY);
       await loadData();
       setSaving(false);
       return;
@@ -196,7 +205,8 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     } else {
       setNotice('Grupo agregado y numeración reorganizada automáticamente por nivel.');
     }
-    await loadData();
+    setRestoreScrollY(window.scrollY);
+      await loadData();
     setSaving(false);
   }
 
