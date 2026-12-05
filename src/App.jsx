@@ -2253,7 +2253,9 @@ export default function App() {
     if (saveError) {
       setFinanceError('No se pudo registrar el abono. Comprueba que la cuota exista y que el monto sea válido.');
     } else {
+      setFinancePaymentQuota('');
       setFinancePaymentAmount('');
+      setFinancePaymentDate('');
       setFinancePaymentReference('');
       await loadFinanceData();
     }
