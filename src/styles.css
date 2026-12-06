@@ -744,6 +744,7 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 .cabin-summary strong { margin-top:5px; color:#29483d; font-size:23px; }
 .cabin-forms { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:18px 0; }
 .cabin-form { display:grid; align-content:start; gap:8px; }
+.cabin-family-form { grid-column:1 / -1; }
 .cabin-form h3 { margin:0 0 6px; color:#29483d; font-size:15px; }
 .cabin-form label { color:#52695e; font-size:11px; font-weight:600; }
 .cabin-form input,.cabin-form select { width:100%; min-height:39px; padding:8px 10px; border:1px solid #dce5dc; border-radius:8px; background:#fbfcfa; color:#29483d; font:inherit; font-size:12px; }
