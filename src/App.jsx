@@ -543,6 +543,9 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   const [cabanas, setCabanas] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [children, setChildren] = useState([]);
+  const [familyAssignments, setFamilyAssignments] = useState([]);
+  const [participants, setParticipants] = useState([]);
+  const [serverEnrollments, setServerEnrollments] = useState([]);
   const [cycleId, setCycleId] = useState('');
   const [name, setName] = useState('');
   const [sex, setSex] = useState('F');
@@ -550,6 +553,8 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   const [location, setLocation] = useState('');
   const [selectedCabana, setSelectedCabana] = useState('');
   const [selectedGroup, setSelectedGroup] = useState('');
+  const [selectedFamilyCabana, setSelectedFamilyCabana] = useState('');
+  const [selectedServer, setSelectedServer] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -558,14 +563,17 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   async function loadData() {
     setLoading(true);
     setError('');
-    const [cycleResult, cabinResult, groupResult, assignmentResult, childrenResult] = await Promise.all([
+    const [cycleResult, cabinResult, groupResult, assignmentResult, childrenResult, familyResult, peopleResult, enrollmentResult] = await Promise.all([
       supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('cabanas').select('*').order('sexo').order('nombre'),
-      supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id)').order('nivel_numero').order('sexo').order('numero'),
+      supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
       supabase.from('cabana_grupos').select('id,ciclo_id,cabana_id,grupo_id'),
-      supabase.from('ninos_acompanantes').select('id,ciclo_id,nombre_completo,edad,sexo,cabana_id,activo').eq('activo',true)
+      supabase.from('ninos_acompanantes').select('id,ciclo_id,nombre_completo,edad,sexo,cabana_id,activo').eq('activo',true),
+      supabase.from('cabana_servidores').select('*'),
+      supabase.from('participantes').select('id,nombre_completo,sexo').eq('activo',true),
+      supabase.from('inscripciones').select('participante_id,ciclo_id,tipo_inscripcion,estado').in('tipo_inscripcion',['servidor','entrenante']).neq('estado','retirado')
     ]);
-    const failed = [cycleResult,cabinResult,groupResult,assignmentResult,childrenResult].find(x=>x.error);
+    const failed = [cycleResult,cabinResult,groupResult,assignmentResult,childrenResult,familyResult,peopleResult,enrollmentResult].find(x=>x.error);
     if (failed) setError('No se pudo cargar el módulo de cabañas. Verifica los permisos y vuelve a actualizar.');
     else {
       setCycles(cycleResult.data||[]);
@@ -573,6 +581,9 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
       setGroups(groupResult.data||[]);
       setAssignments(assignmentResult.data||[]);
       setChildren(childrenResult.data||[]);
+      setFamilyAssignments(familyResult.data||[]);
+      setParticipants(peopleResult.data||[]);
+      setServerEnrollments(enrollmentResult.data||[]);
       const current = (cycleResult.data||[]).find(x=>x.anio===2026) || (cycleResult.data||[])[0];
       setCycleId(old=>globalCycleId||old||current?.id||'');
     }
@@ -584,11 +595,17 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   const cycleCabanas = cabanas.filter(x=>x.ciclo_id===cycleId);
   const cycleGroups = groups.filter(x=>x.ciclo_id===cycleId && !x.historico);
   const cycleAssignments = assignments.filter(x=>x.ciclo_id===cycleId);
+  const cycleFamilyAssignments = familyAssignments.filter(x=>x.ciclo_id===cycleId);
+  const cycleServerOptions = serverEnrollments.filter(x=>x.ciclo_id===cycleId).map(enrollment=>{
+    const person=participants.find(p=>p.id===enrollment.participante_id);
+    return person?{...person,tipo_integrante:enrollment.tipo_inscripcion}:null;
+  }).filter((person,index,list)=>person && list.findIndex(x=>x?.id===person.id)===index && !cycleFamilyAssignments.some(a=>a.participante_id===person.id));
   const assignedGroups = new Set(cycleAssignments.map(x=>x.grupo_id));
   const groupSize = group => (group.grupo_estudio_integrantes||[]).length;
   const assignedTo = cabana => cycleAssignments.filter(x=>x.cabana_id===cabana.id).map(x=>groups.find(g=>g.id===x.grupo_id)).filter(Boolean);
   const childrenInCabana = cabana => children.filter(child=>child.ciclo_id===cycleId && child.cabana_id===cabana.id && child.activo!==false);
-  const occupancy = cabana => assignedTo(cabana).reduce((sum,g)=>sum+groupSize(g),0) + childrenInCabana(cabana).length;
+  const serversInCabana = cabana => cycleFamilyAssignments.filter(server=>server.cabana_id===cabana.id);
+  const occupancy = cabana => assignedTo(cabana).reduce((sum,g)=>sum+groupSize(g),0) + childrenInCabana(cabana).length + serversInCabana(cabana).length;
   const availableGroups = cycleGroups.filter(g=>!assignedGroups.has(g.id));
 
   async function addCabana(event) {
@@ -612,6 +629,40 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
     else {setSelectedGroup('');setNotice('Grupo asignado completo.');await loadData();}
     setSaving(false);
   }
+  async function assignFamilyServer(event) {
+    event.preventDefault();
+    const cabin=cycleCabanas.find(x=>x.id===selectedFamilyCabana);
+    const person=cycleServerOptions.find(x=>x.id===selectedServer);
+    if(!cabin||cabin.sexo!=='FAM'||!person)return;
+    if(occupancy(cabin)>=cabin.capacidad){setError('La cabaña familiar ya alcanzó su capacidad.');return;}
+    const membership=cycleGroups.flatMap(group=>(group.grupo_estudio_integrantes||[]).map(member=>({...member,grupo:group}))).find(member=>member.participante_id===person.id);
+    setSaving(true);setError('');setNotice('');
+    const inserted=await supabase.from('cabana_servidores').insert({ciclo_id:cycleId,cabana_id:cabin.id,participante_id:person.id,grupo_id:membership?.grupo.id||null,nombre_integrante:person.nombre_completo,tipo_integrante:membership?.tipo_integrante||person.tipo_integrante}).select('id').single();
+    if(inserted.error){setError(inserted.error.code==='23505'?'Este servidor ya tiene una asignación familiar en este ciclo.':'No se pudo asignar al servidor.');setSaving(false);return;}
+    if(membership){
+      const removed=await supabase.from('grupo_estudio_integrantes').delete().eq('id',membership.id);
+      if(removed.error){await supabase.from('cabana_servidores').delete().eq('id',inserted.data.id);setError('No se pudo retirar al servidor de su grupo. La asignación familiar no se guardó.');setSaving(false);return;}
+    }
+    setSelectedServer('');setNotice('Servidor asignado a la cabaña familiar y excluido del grupo de estudio.');await loadData();setSaving(false);
+  }
+  async function removeFamilyServer(item) {
+    setSaving(true);setError('');setNotice('');
+    let restoredId=null;
+    if(item.grupo_id){
+      const existing=await supabase.from('grupo_estudio_integrantes').select('id').eq('ciclo_id',item.ciclo_id).eq('participante_id',item.participante_id).maybeSingle();
+      if(existing.error){setError('No se pudo verificar el grupo original.');setSaving(false);return;}
+      if(!existing.data){
+        const restored=await supabase.from('grupo_estudio_integrantes').insert({ciclo_id:item.ciclo_id,grupo_id:item.grupo_id,participante_id:item.participante_id,nombre_integrante:item.nombre_integrante,tipo_integrante:item.tipo_integrante}).select('id').single();
+        if(restored.error){setError('No se pudo devolver al servidor a su grupo original. La asignación familiar se mantiene.');setSaving(false);return;}
+        restoredId=restored.data.id;
+      }
+    }
+    const removed=await supabase.from('cabana_servidores').delete().eq('id',item.id);
+    if(removed.error){if(restoredId)await supabase.from('grupo_estudio_integrantes').delete().eq('id',restoredId);setError('No se pudo retirar la asignación familiar.');}
+    else {setNotice('Servidor retirado de la cabaña familiar; su grupo original fue restaurado cuando correspondía.');await loadData();}
+    setSaving(false);
+  }
+
   async function removeAssignment(item) {
     if(!window.confirm('¿Retirar este grupo de la cabaña? El grupo de estudio no se modificará.'))return;
     setSaving(true);setError('');
@@ -636,11 +687,11 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
       {error&&<p className="auth-error" role="alert">{error}</p>}
       {notice&&<p className="field-hint" role="status">{notice}</p>}
       <div className="finance-toolbar"><label htmlFor="cabana-cycle">Año</label><select id="cabana-cycle" value={cycleId} onChange={e=>{setCycleId(e.target.value);onGlobalCycleChange?.(e.target.value);}}>{cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}</select><button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button></div>
-      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article><article><span>Niños alojados</span><strong>{children.filter(child=>child.ciclo_id===cycleId && child.cabana_id && child.activo!==false).length}</strong></article></div>
+      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article><article><span>Servidores en familiares</span><strong>{cycleFamilyAssignments.length}</strong></article></div>
       {canEdit && selectedCycle?.estado!=='cerrado'&&<div className="cabin-forms">
         <form className="profile-card cabin-form" onSubmit={addCabana}><p className="eyebrow">REGISTRAR ESPACIO</p><h3>Nueva cabaña</h3>
           <label htmlFor="cabana-name">Nombre o número *</label><input id="cabana-name" value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Cabaña 1" required/>
-          <label htmlFor="cabana-sex">Para *</label><select id="cabana-sex" value={sex} onChange={e=>setSex(e.target.value)}><option value="F">Hermanas</option><option value="M">Hermanos</option></select>
+          <label htmlFor="cabana-sex">Para *</label><select id="cabana-sex" value={sex} onChange={e=>setSex(e.target.value)}><option value="F">Hermanas</option><option value="M">Hermanos</option><option value="FAM">Familiar (mixta)</option></select>
           <label htmlFor="cabana-capacity">Capacidad de personas *</label><input id="cabana-capacity" type="number" min="1" step="1" value={capacity} onChange={e=>setCapacity(e.target.value)} required/>
           <label htmlFor="cabana-location">Ubicación / sector (opcional)</label><input id="cabana-location" value={location} onChange={e=>setLocation(e.target.value)} placeholder="Edificio, zona o referencia"/>
           <button className="primary-button" type="submit" disabled={saving||!name.trim()||Number(capacity)<1}>{saving?'Guardando…':'Agregar cabaña'}</button>
@@ -651,14 +702,21 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
           <p className="field-hint">El sistema no divide los grupos. Si no hay capacidad suficiente, crea o selecciona otra cabaña para alojar al grupo completo.</p>
           <button className="primary-button" type="submit" disabled={saving||!selectedCabana||!selectedGroup}>Asignar grupo</button>
         </form>
+        <form className="profile-card cabin-form cabin-family-form" onSubmit={assignFamilyServer}><p className="eyebrow">ASIGNACIÓN MANUAL</p><h3>Cabaña familiar</h3>
+          <label htmlFor="cabana-family-select">Cabaña familiar *</label><select id="cabana-family-select" value={selectedFamilyCabana} onChange={e=>setSelectedFamilyCabana(e.target.value)} required><option value="">Seleccionar cabaña familiar</option>{cycleCabanas.filter(c=>c.sexo==='FAM').map(c=><option key={c.id} value={c.id}>{c.nombre} · {occupancy(c)}/{c.capacidad} lugares</option>)}</select>
+          <label htmlFor="cabana-server-select">Servidor o entrenante *</label><select id="cabana-server-select" value={selectedServer} onChange={e=>setSelectedServer(e.target.value)} required><option value="">Seleccionar participante</option>{cycleServerOptions.map(person=><option key={person.id} value={person.id}>{person.nombre_completo} · {person.tipo_integrante==='entrenante'?'Entrenante':'Servidor'}</option>)}</select>
+          <p className="field-hint">Al asignarlo, dejará de contarse en su grupo de estudio. Si se retira de esta cabaña, recuperará su grupo original.</p>
+          <button className="primary-button" type="submit" disabled={saving||!selectedFamilyCabana||!selectedServer}>Asignar servidor</button>
+        </form>
       </div>}
       <div className="cabin-grid">{cycleCabanas.map(cabana=>{
-        const members=assignedTo(cabana); const cabinChildren=childrenInCabana(cabana); const used=occupancy(cabana);
-        return <article className="cabin-card" key={cabana.id}><div className="cabin-card-heading"><div><span>{cabana.sexo==='F'?'Hermanas':'Hermanos'}{cabana.ubicacion?' · '+cabana.ubicacion:''}</span><h3>{cabana.nombre}</h3></div><strong>{used}/{cabana.capacidad}</strong></div>
+        const members=assignedTo(cabana); const cabinChildren=childrenInCabana(cabana); const familyServers=serversInCabana(cabana); const used=occupancy(cabana);
+        return <article className="cabin-card" key={cabana.id}><div className="cabin-card-heading"><div><span>{cabana.sexo==='F'?'Hermanas':cabana.sexo==='M'?'Hermanos':'Familiar · Mixta'}{cabana.ubicacion?' · '+cabana.ubicacion:''}</span><h3>{cabana.nombre}</h3></div><strong>{used}/{cabana.capacidad}</strong></div>
           <div className="cabin-capacity-track"><span style={{width:Math.min(100,cabana.capacidad?used/cabana.capacidad*100:0)+'%'}}/></div>
           <div className="cabin-group-list">{members.map(g=>{const link=cycleAssignments.find(x=>x.grupo_id===g.id);return <div className="cabin-group-row" key={g.id}><span><strong>{g.nombre}</strong><small>Nivel {g.nivel_numero} · {groupSize(g)} integrantes</small></span>{canEdit && <button className="text-button" type="button" onClick={()=>removeAssignment(link)} disabled={saving}>Retirar</button>}</div>;})}
-          {cabinChildren.map(child=><div className="cabin-group-row" key={child.id}><span><strong>{child.nombre_completo}</strong><small>Niño acompañante · {child.edad} años</small></span></div>)}
-          {!members.length&&!cabinChildren.length&&<p className="group-empty">Todavía no hay personas asignadas.</p>}</div>
+          {familyServers.map(server=><div className="cabin-group-row" key={server.id}><span><strong>{server.nombre_integrante}</strong><small>{server.tipo_integrante==='entrenante'?'Entrenante':'Servidor'} · Asignación familiar</small></span>{canEdit&&<button className="text-button" type="button" onClick={()=>removeFamilyServer(server)} disabled={saving}>Retirar</button>}</div>)}
+          {cabinChildren.map(child=><div className="cabin-group-row" key={child.id}><span><strong>{child.nombre_completo}</strong><small>Niño · {child.edad} años</small></span></div>)}
+          {!members.length&&!familyServers.length&&!cabinChildren.length&&<p className="group-empty">Todavía no hay personas asignadas.</p>}</div>
           {canEdit && <div className="cabin-edit-row"><label>Capacidad <input aria-label={'Capacidad de '+cabana.nombre} type="number" min={Math.max(1,used)} defaultValue={cabana.capacidad} key={cabana.id+'-'+cabana.capacidad}/></label><label>Ubicación <input aria-label={'Ubicación de '+cabana.nombre} defaultValue={cabana.ubicacion||''} key={cabana.id+'-loc-'+(cabana.ubicacion||'')} /></label><button className="text-button" type="button" disabled={saving} onClick={e=>{const box=e.currentTarget.parentElement;updateCabana(cabana,box.querySelector('input[type=number]').value,box.querySelector('input[type=text]').value);}}>Guardar cambios</button></div>}
         </article>;
       })}
