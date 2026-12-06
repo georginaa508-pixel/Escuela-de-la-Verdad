@@ -8,7 +8,7 @@ const modules = [
   { number: '03', title: 'Inscripciones', description: 'Inscripciones, niveles y estado de participación.' },
   { number: '04', title: 'Finanzas', description: 'Inscripciones, ofrendas, ingresos y gastos.' },
   { number: '05', title: 'Grupos de estudio', description: 'Organización de grupos por nivel y sexo.' },
-  { number: '06', title: 'Cabañas', description: 'Alojamiento por grupos completos y capacidad.' },
+  { number: '06', title: 'Cabañas', description: 'Alojamiento por grupos y asignaciones familiares.' },
   { number: '07', title: 'Administración de usuarios', description: 'Cuentas, perfiles y permisos de acceso.' },
   { number: '08', title: 'Reportes', description: 'Consultas y resúmenes para coordinación.' },
   { number: '09', title: 'Niños', description: 'Registro independiente de niños de las familias.' },
@@ -682,12 +682,12 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
 
   return <section className="work-section">
     <button className="back-button" type="button" onClick={onBack}>← Volver a módulos</button>
-    <div className="section-heading"><div><p className="eyebrow">ALOJAMIENTO POR GRUPOS COMPLETOS</p><h2>Cabañas</h2><p className="work-intro">Registra los espacios disponibles y asigna cada grupo de estudio completo a una cabaña del mismo sexo, respetando su capacidad.</p></div><span className="module-count">{cycleCabanas.length} cabañas</span></div>
+    <div className="section-heading"><div><p className="eyebrow">ALOJAMIENTO POR GRUPOS Y FAMILIAS</p><h2>Cabañas</h2><p className="work-intro">Registra los espacios disponibles, asigna grupos completos y acomoda manualmente a servidores en cabañas familiares.</p></div><span className="module-count">{cycleCabanas.length} cabañas</span></div>
     {loading?<p className="empty-state">Cargando cabañas…</p>:<>
       {error&&<p className="auth-error" role="alert">{error}</p>}
       {notice&&<p className="field-hint" role="status">{notice}</p>}
       <div className="finance-toolbar"><label htmlFor="cabana-cycle">Año</label><select id="cabana-cycle" value={cycleId} onChange={e=>{setCycleId(e.target.value);onGlobalCycleChange?.(e.target.value);}}>{cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}</select><button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button></div>
-      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article><article><span>Servidores en familiares</span><strong>{cycleFamilyAssignments.length}</strong></article></div>
+      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article><article><span>Servidores en familiares</span><strong>{cycleFamilyAssignments.length}</strong></article><article><span>Niños alojados</span><strong>{children.filter(child=>child.ciclo_id===cycleId && child.cabana_id && child.activo!==false).length}</strong></article></div>
       {canEdit && selectedCycle?.estado!=='cerrado'&&<div className="cabin-forms">
         <form className="profile-card cabin-form" onSubmit={addCabana}><p className="eyebrow">REGISTRAR ESPACIO</p><h3>Nueva cabaña</h3>
           <label htmlFor="cabana-name">Nombre o número *</label><input id="cabana-name" value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Cabaña 1" required/>
@@ -705,7 +705,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
         <form className="profile-card cabin-form cabin-family-form" onSubmit={assignFamilyServer}><p className="eyebrow">ASIGNACIÓN MANUAL</p><h3>Cabaña familiar</h3>
           <label htmlFor="cabana-family-select">Cabaña familiar *</label><select id="cabana-family-select" value={selectedFamilyCabana} onChange={e=>setSelectedFamilyCabana(e.target.value)} required><option value="">Seleccionar cabaña familiar</option>{cycleCabanas.filter(c=>c.sexo==='FAM').map(c=><option key={c.id} value={c.id}>{c.nombre} · {occupancy(c)}/{c.capacidad} lugares</option>)}</select>
           <label htmlFor="cabana-server-select">Servidor o entrenante *</label><select id="cabana-server-select" value={selectedServer} onChange={e=>setSelectedServer(e.target.value)} required><option value="">Seleccionar participante</option>{cycleServerOptions.map(person=><option key={person.id} value={person.id}>{person.nombre_completo} · {person.tipo_integrante==='entrenante'?'Entrenante':'Servidor'}</option>)}</select>
-          <p className="field-hint">Al asignarlo, dejará de contarse en su grupo de estudio. Si se retira de esta cabaña, recuperará su grupo original.</p>
+          <p className="field-hint">Asigna al esposo y a la esposa por separado a esta misma cabaña. Cada servidor dejará de contarse en su grupo de estudio; al retirarlo, recuperará su grupo original.</p>
           <button className="primary-button" type="submit" disabled={saving||!selectedFamilyCabana||!selectedServer}>Asignar servidor</button>
         </form>
       </div>}
