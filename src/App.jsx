@@ -2287,7 +2287,7 @@ export default function App() {
     const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => `<link rel="stylesheet" href="${link.href}">`).join('');
     const inlineStyles = [...document.querySelectorAll('style')].map(style => style.outerHTML).join('');
     const reportContent = section.cloneNode(true);
-    reportContent.querySelectorAll('.report-preview-actions, button').forEach(button => button.remove());
+    reportContent.querySelectorAll('.report-preview-actions, button, .finance-toolbar, .participant-fields, .auth-error').forEach(element => element.remove());
     previewWindow.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${stylesheets}${inlineStyles}<style>
       body{background:#fff!important;padding:24px!important}
       .preview-actions{display:flex;justify-content:flex-end;gap:10px;margin:0 auto 18px;max-width:1100px}
@@ -2966,6 +2966,7 @@ export default function App() {
             )}
           </div>
           {!selectedReport && <p className="empty-state">Selecciona uno de los reportes para visualizar únicamente ese reporte.</p>}
+          <div id="report-selected-print">
           {selectedReport === 'participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
             <section id="report-participantes" className="profile-card finance-records report-print-area">
               <div className="report-breakdown-heading"><p className="eyebrow">LISTADO DE INSCRITOS</p>{reportPreviewButtons('report-participantes', 'Listado de participantes')}</div>
@@ -3022,7 +3023,6 @@ export default function App() {
             <button className="primary-button" type="button" onClick={exportReports} disabled={reportLoading || !reportCycleId}>Descargar Excel</button>
           </div>}
           {reportError && <p className="auth-error" role="alert">{reportError}</p>}
-          <div id="report-selected-print">
           {reportLoading ? <p className="empty-state">Preparando reportes…</p> : selectedReport && !reportCycleId ? <p className="empty-state">Todavía no hay años registrados para consultar.</p> : selectedReport && reportCycleId ? (
             <>
               {selectedReport === 'participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && <>
