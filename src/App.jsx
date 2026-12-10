@@ -7,13 +7,13 @@ const modules = [
   { number: '01', title: 'Iglesias', description: 'Registro y consulta de iglesias participantes.' },
   { number: '02', title: 'Participantes', description: 'Datos y seguimiento de cada participante.' },
   { number: '03', title: 'Inscripciones', description: 'Inscripciones, niveles y estado de participación.' },
-  { number: '04', title: 'Finanzas', description: 'Inscripciones, ofrendas, ingresos y gastos.' },
-  { number: '05', title: 'Grupos de estudio', description: 'Organización de grupos por nivel y sexo.' },
-  { number: '06', title: 'Cabañas', description: 'Alojamiento por grupos y asignaciones familiares.' },
-  { number: '07', title: 'Administración de usuarios', description: 'Cuentas, perfiles y permisos de acceso.' },
-  { number: '08', title: 'Reportes', description: 'Consultas y resúmenes para coordinación.' },
-  { number: '09', title: 'Niños', description: 'Registro independiente de niños de las familias.' },
-  { number: '10', title: 'Registro', description: 'Recepción, asistencia y formularios firmados.' },
+  { number: '04', title: 'Registro', description: 'Recepción, asistencia y formularios firmados.' },
+  { number: '05', title: 'Finanzas', description: 'Inscripciones, ofrendas, ingresos y gastos.' },
+  { number: '06', title: 'Grupos de estudio', description: 'Organización de grupos por nivel y sexo.' },
+  { number: '07', title: 'Cabañas', description: 'Alojamiento por grupos y asignaciones familiares.' },
+  { number: '08', title: 'Administración de usuarios', description: 'Cuentas, perfiles y permisos de acceso.' },
+  { number: '09', title: 'Reportes', description: 'Consultas y resúmenes para coordinación.' },
+  { number: '10', title: 'Niños', description: 'Registro independiente de niños de las familias.' },
 ];
 
 function formatLevelName(value) {
