@@ -3099,7 +3099,7 @@ export default function App() {
                 </section>}
                 {selectedReport === 'grupos' && <section id="report-grupos" className="profile-card finance-records groups-print-area">
                   <div className="report-breakdown-heading">
-                    <div><p className="eyebrow">GRUPOS DE ESTUDIO · {reportCycle?.anio}</p><p className="field-hint">{reportCycleStudyGroups.length} grupos · {reportCycleStudyGroups.reduce((sum,g)=>sum+(g.grupo_estudio_integrantes||[]).length,0)} integrantes</p></div>
+                    <div><p className="eyebrow">GRUPOS DE ESTUDIO · {reportCycle?.anio}</p><p className="field-hint">{reportCycleStudyGroups.filter(g=>(g.grupo_estudio_integrantes||[]).length>0).length} grupos · {reportCycleStudyGroups.reduce((sum,g)=>sum+(g.grupo_estudio_integrantes||[]).length,0)} integrantes</p></div>
                     {reportPreviewButtons('report-grupos', 'Grupos de estudio')}
                   </div>
                   {!reportCycleStudyGroups.length ? <p className="empty-state">No hay grupos registrados para este año.</p> : (() => {
@@ -3111,7 +3111,7 @@ export default function App() {
                       pairedGroups.get(key)[group.sexo === 'F' ? 'F' : 'M'] = group;
                     });
                     return <div className="study-groups-report-pairs">
-                      {[...pairedGroups.values()].map((pair) => (
+                      {[...pairedGroups.values()].filter(pair => ['F','M'].some(sex => (pair[sex]?.grupo_estudio_integrantes||[]).length>0)).map((pair) => (
                         <article className="study-groups-report-pair" key={pair.key}>
                           <h3 className="study-groups-report-pair-title">Nivel {pair.nivelNumero} · {formatLevelName(pair.nivelNombre)} · Grupo {pair.numero}</h3>
                           <div className="study-groups-report-columns">
@@ -3122,11 +3122,11 @@ export default function App() {
                                 const bServer = ['servidor','entrenante'].includes(b.tipo_integrante) ? 0 : 1;
                                 return aServer-bServer || (a.nombre_integrante||'').localeCompare(b.nombre_integrante||'','es');
                               });
-                              return <section className="study-groups-report-item" key={sex}>
-                                <div><strong>{sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</strong><span>{group ? group.nombre : 'Grupo no registrado'}{group?.historico ? ' · Histórico' : ''}</span></div>
+                              return members.length ? <section className="study-groups-report-item" key={sex}>
+                                <div><strong>{sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</strong><span>{group.nombre}{group?.historico ? ' · Histórico' : ''}</span></div>
                                 <small>{members.length} integrantes</small>
-                                {group ? <div className="study-group-member-list">{members.length ? members.map(member => <div key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante)})</span></div>) : <p className="empty-state">Sin integrantes asignados.</p>}</div> : <p className="empty-state">No hay grupo registrado.</p>}
-                              </section>;
+                                <div className="study-group-member-list">{members.map(member => <div key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante)})</span></div>)}</div>
+                              </section> : <div className="study-groups-report-item study-groups-report-item-empty" key={sex} aria-hidden="true"></div>;
                             })}
                           </div>
                         </article>
