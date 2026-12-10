@@ -1424,3 +1424,127 @@ html {
   .report-picker-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .report-picker-button { min-height: 62px; padding: 10px; }
 }
+
+
+/* Ajuste general de densidad: módulos más compactos sin reducir la legibilidad */
+.work-section {
+  padding: 28px 0 52px;
+}
+.work-section .section-heading {
+  margin-bottom: 20px;
+}
+.work-section h2 {
+  font-size: 29px;
+}
+.work-intro {
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.profile-card,
+.church-form,
+.cycle-closure {
+  padding: 18px;
+}
+.profile-grid,
+.finance-summary-grid,
+.registration-summary {
+  gap: 10px;
+}
+.profile-card .eyebrow {
+  margin-bottom: 11px;
+}
+.profile-card dl {
+  gap: 10px;
+}
+.profile-card dl > div {
+  padding-bottom: 8px;
+}
+.finance-summary-card {
+  padding: 12px 14px;
+}
+.finance-summary-card strong {
+  font-size: 19px;
+}
+.finance-toolbar {
+  gap: 9px;
+  margin-bottom: 14px;
+}
+.participant-fields {
+  gap: 10px;
+}
+.participant-form {
+  gap: 12px;
+}
+.church-list,
+.participant-list,
+.enrollment-list,
+.registration-list {
+  margin-top: 14px;
+}
+.church-row,
+.enrollment-row,
+.enrollment-choice,
+.registration-row {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.finance-record-row,
+.report-summary-row {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.primary-button {
+  min-height: 40px;
+  padding-right: 15px;
+  padding-left: 15px;
+}
+.back-button {
+  margin-bottom: 22px;
+}
+.module-grid {
+  gap: 10px;
+}
+.module-card {
+  min-height: 150px;
+  padding: 18px;
+}
+.module-card h3,
+.module-card-button h3 {
+  margin-top: 16px;
+  margin-bottom: 6px;
+}
+.report-picker {
+  margin-top: 14px;
+  margin-bottom: 12px;
+}
+.report-picker-buttons {
+  gap: 8px;
+}
+.report-picker-button {
+  min-height: 60px;
+  padding: 10px 12px;
+}
+@media (max-width: 720px) {
+  .work-section {
+    padding: 22px 0 38px;
+  }
+  .work-section .section-heading {
+    margin-bottom: 16px;
+  }
+  .work-section h2 {
+    font-size: 25px;
+  }
+  .profile-card,
+  .church-form,
+  .cycle-closure {
+    padding: 14px;
+  }
+  .finance-summary-grid,
+  .registration-summary {
+    gap: 8px;
+  }
+  .module-card {
+    min-height: 126px;
+    padding: 16px;
+  }
+}
