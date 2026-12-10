@@ -210,9 +210,16 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
     // Los nombres también se apartan temporalmente porque existe un índice
     // único por año, nivel, sexo y nombre. Así no chocan al intercambiarse
     // los nombres correlativos de grupos del mismo nivel.
-    const finalUpdates = await Promise.all(ordered.map((group,index) =>
+    const countersByLevel = new Map();
+    const renumberedGroups = ordered.map((group) => {
+      const levelKey = String(group.nivel_numero);
+      const nextNumber = (countersByLevel.get(levelKey) || 0) + 1;
+      countersByLevel.set(levelKey, nextNumber);
+      return { ...group, nextNumber };
+    });
+    const finalUpdates = await Promise.all(renumberedGroups.map((group) =>
       supabase.from('grupos_estudio')
-        .update({numero: index + 1, nombre: 'Grupo ' + (index + 1)})
+        .update({numero: group.nextNumber, nombre: 'Grupo ' + group.nextNumber})
         .eq('id',group.id)
         .select('id,numero,nombre')
         .maybeSingle()
@@ -270,8 +277,15 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       setSaving(false);
       return;
     }
-    const finalUpdates = await Promise.all(ordered.map((item,index) =>
-      supabase.from('grupos_estudio').update({numero: index + 1, nombre: 'Grupo ' + (index + 1)})
+    const countersByLevel = new Map();
+    const renumberedGroups = ordered.map((item) => {
+      const levelKey = String(item.nivel_numero);
+      const nextNumber = (countersByLevel.get(levelKey) || 0) + 1;
+      countersByLevel.set(levelKey, nextNumber);
+      return { ...item, nextNumber };
+    });
+    const finalUpdates = await Promise.all(renumberedGroups.map((item) =>
+      supabase.from('grupos_estudio').update({numero: item.nextNumber, nombre: 'Grupo ' + item.nextNumber})
         .eq('id',item.id).select('id').maybeSingle()
     ));
     if (finalUpdates.some(update => update.error || !update.data)) {
@@ -3111,7 +3125,7 @@ export default function App() {
                       pairedGroups.get(key)[group.sexo === 'F' ? 'F' : 'M'] = group;
                     });
                     return <div className="study-groups-report-pairs">
-                      {[...pairedGroups.values()].filter(pair => ['F','M'].some(sex => (pair[sex]?.grupo_estudio_integrantes||[]).length>0)).map((pair) => (
+                      {[...pairedGroups.values()].filter(pair => ['F','M'].some(sex => (pair[sex]?.grupo_estudio_integrantes||[]).length>0)).sort((a,b) => Number(a.nivelNumero)-Number(b.nivelNumero) || Number(a.numero)-Number(b.numero)).map((pair) => (
                         <article className="study-groups-report-pair" key={pair.key}>
                           <h3 className="study-groups-report-pair-title">Nivel {pair.nivelNumero} · {formatLevelName(pair.nivelNombre)} · Grupo {pair.numero}</h3>
                           <div className="study-groups-report-columns">
