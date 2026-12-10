@@ -2483,6 +2483,29 @@ export default function App() {
   const financeBalance = Math.max(0, financeTotalFees - financeTotalPaid);
   const financeIncome = financeCycleMovements.filter((item) => item.tipo !== 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
   const financeExpenses = financeCycleMovements.filter((item) => item.tipo === 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
+  // Caja y banco se calculan con los registros reales del año seleccionado.
+  // Las cuotas viven en pagos_cuotas; los demás ingresos y gastos en movimientos_financieros.
+  const sumByMethod = (rows, method) => rows
+    .filter((item) => item.metodo === method)
+    .reduce((sum, item) => sum + Number(item.monto || 0), 0);
+  const financeCashPayments = sumByMethod(financeCyclePayments, 'efectivo');
+  const financeBankPayments = sumByMethod(financeCyclePayments, 'transferencia');
+  const financeCashIncome = sumByMethod(financeCycleMovements.filter((item) => item.tipo !== 'gasto'), 'efectivo');
+  const financeBankIncome = sumByMethod(financeCycleMovements.filter((item) => item.tipo !== 'gasto'), 'transferencia');
+  const financeCashExpenses = sumByMethod(financeCycleMovements.filter((item) => item.tipo === 'gasto'), 'efectivo');
+  const financeBankExpenses = sumByMethod(financeCycleMovements.filter((item) => item.tipo === 'gasto'), 'transferencia');
+  const financeOtherMethodNet = financeCyclePayments
+    .filter((item) => !['efectivo', 'transferencia'].includes(item.metodo))
+    .reduce((sum, item) => sum + Number(item.monto || 0), 0)
+    + financeCycleMovements
+      .filter((item) => item.tipo !== 'gasto' && !['efectivo', 'transferencia'].includes(item.metodo))
+      .reduce((sum, item) => sum + Number(item.monto || 0), 0)
+    - financeCycleMovements
+      .filter((item) => item.tipo === 'gasto' && !['efectivo', 'transferencia'].includes(item.metodo))
+      .reduce((sum, item) => sum + Number(item.monto || 0), 0);
+  const financeCashBalance = financeCashPayments + financeCashIncome - financeCashExpenses;
+  const financeBankBalance = financeBankPayments + financeBankIncome - financeBankExpenses;
+  const financeAvailableBalance = financeCashBalance + financeBankBalance;
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -2791,7 +2814,11 @@ export default function App() {
                 <article className="finance-summary-card"><span>Saldo pendiente de cuotas</span><strong>L {financeBalance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong></article>
                 <article className="finance-summary-card"><span>Ofrendas e ingresos</span><strong>L {financeIncome.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong></article>
                 <article className="finance-summary-card"><span>Gastos registrados</span><strong>L {financeExpenses.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong></article>
+                <article className="finance-summary-card"><span>Saldo en efectivo</span><strong>L {financeCashBalance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong></article>
+                <article className="finance-summary-card"><span>Saldo en banco</span><strong>L {financeBankBalance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong></article>
+                <article className="finance-summary-card"><span>Total disponible</span><strong>L {financeAvailableBalance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong></article>
               </div>
+              {financeOtherMethodNet !== 0 && <p className="field-hint">Hay L {financeOtherMethodNet.toLocaleString('es-HN', { minimumFractionDigits: 2 })} netos registrados con método «Otro». No se suman al efectivo ni al banco para no asignarlos a una cuenta incorrecta.</p>}
               <div className="finance-columns">
                 <section className="profile-card">
                   <p className="eyebrow">REGISTRAR MOVIMIENTO</p>
