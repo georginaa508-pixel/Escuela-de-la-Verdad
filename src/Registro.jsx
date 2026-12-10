@@ -170,8 +170,8 @@ export default function Registro({ onBack, globalCycleId, onGlobalCycleChange, p
                   <small>{({ joven: 'Joven', servidor: 'Servidor', entrenante: 'Entrenante', mensajero: 'Mensajero', cocina: 'Cocina' })[person.tipo] || 'Participante'}</small>
                 </div>
                 <label className="registration-check">
-                  <input type="checkbox" checked={!arrivedNow} disabled={savingId === person.id} onChange={event => saveCheckin(person, { llego: !event.target.checked })} />
-                  <span>No llegó</span>
+                  <input type="checkbox" checked={arrivedNow} disabled={savingId === person.id} onChange={event => saveCheckin(person, { llego: event.target.checked })} />
+                  <span>Llegó</span>
                 </label>
                 <label className="registration-check">
                   <input type="checkbox" checked={formSigned} disabled={!arrivedNow || savingId === person.id} onChange={event => saveCheckin(person, { formulario_firmado: event.target.checked })} />
