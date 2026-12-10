@@ -1254,7 +1254,25 @@ export default function App() {
   const [savingChurch, setSavingChurch] = useState(false);
   const [participants, setParticipants] = useState([]);
   const [selectedParticipant, setSelectedParticipant] = useState(null);
+  const [selectedParticipantGroup, setSelectedParticipantGroup] = useState(null);
   const [editingParticipant, setEditingParticipant] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadSelectedParticipantGroup() {
+      setSelectedParticipantGroup(null);
+      if (!selectedParticipant?.id || !globalCycleId) return;
+      const result = await supabase
+        .from('grupo_estudio_integrantes')
+        .select('grupo_id, grupos_estudio(numero,nombre)')
+        .eq('participante_id', selectedParticipant.id)
+        .eq('ciclo_id', globalCycleId)
+        .maybeSingle();
+      if (!cancelled && !result.error && result.data) setSelectedParticipantGroup(result.data.grupos_estudio || null);
+    }
+    loadSelectedParticipantGroup();
+    return () => { cancelled = true; };
+  }, [selectedParticipant?.id, globalCycleId]);
   const [participantBeforeEdit, setParticipantBeforeEdit] = useState(null);
   const [savingParticipantChanges, setSavingParticipantChanges] = useState(false);
   const [participantsLoading, setParticipantsLoading] = useState(false);
@@ -3427,6 +3445,7 @@ export default function App() {
                   <h3>{selectedParticipant.nombre_completo}</h3>
                   <p className="profile-code">{selectedParticipant.codigo || 'Código pendiente'} · {selectedParticipant.iglesia || 'Sin iglesia asignada'}</p>
                   <p className="profile-code"><strong>Nivel inscrito:</strong> {selectedParticipant.nivel_numero ? `N${selectedParticipant.nivel_numero} — ${selectedParticipant.nivel_nombre || ''}` : ['mensajero', 'cocina'].includes(selectedParticipant.tipo_participante) ? 'No aplica' : 'No asignado en este año'}</p>
+                  <p className="profile-code"><strong>Grupo:</strong> {selectedParticipantGroup ? `Grupo ${selectedParticipantGroup.numero}${selectedParticipantGroup.nombre ? ` · ${selectedParticipantGroup.nombre}` : ''}` : 'Sin grupo asignado en este año'}</p>
                 </div>
                 <span className={selectedParticipant.activo ? 'status-active' : 'status-inactive'}>{selectedParticipant.activo ? 'Activo' : 'Inactivo'}</span>
               </div>
