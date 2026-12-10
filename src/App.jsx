@@ -3146,7 +3146,7 @@ export default function App() {
                 </div>
               </section>}
             </>
-          )}
+          ) : null}
           </div>
         </section>
       ) : activeModule === 'Inscripciones' ? (
