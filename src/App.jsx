@@ -2944,7 +2944,9 @@ export default function App() {
                     { id: 'participantes', label: 'Participantes', detail: 'Listado y filtros de inscritos' },
                     { id: 'iglesias', label: 'Iglesias por localidad', detail: 'Distribución de participantes' },
                     { id: 'grupos', label: 'Grupos de estudio', detail: 'Integrantes por nivel y grupo' },
-                    { id: 'dietas', label: 'Dietas y restricciones', detail: 'Información para cocina' }
+                    { id: 'dietas', label: 'Dietas y restricciones', detail: 'Información para cocina' },
+                    { id: 'asiste_como', label: 'Asiste como', detail: 'Distribución por tipo de participante' },
+                    { id: 'sexo', label: 'Sexo', detail: 'Distribución de hermanas y hermanos' }
                   ] : []),
                   ...(profile?.rol !== 'consulta' ? [{ id: 'finanzas', label: 'Finanzas', detail: 'Cuotas, pagos y saldos' }] : [])
                 ].map((item) => (
@@ -2955,8 +2957,11 @@ export default function App() {
               </div>
             ) : (
               <div className="report-selected-bar">
-                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', finanzas: 'Finanzas' })[selectedReport]}</strong>
-                <button className="text-button report-change-button" type="button" onClick={() => { setSelectedReport(''); setReportBreakdown({ type: '', id: '' }); }}>← Cambiar reporte</button>
+                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', finanzas: 'Finanzas' })[selectedReport]}</strong>
+                <div className="report-selected-actions">
+                  <button className="text-button" type="button" onClick={() => { setSelectedReport(''); setReportBreakdown({ type: '', id: '' }); }}>← Volver a reportes</button>
+                  <button className="primary-button" type="button" onClick={() => openReportPreview('report-selected-print', ({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', finanzas: 'Finanzas' })[selectedReport], true)} disabled={reportLoading || !reportCycleId}>Imprimir</button>
+                </div>
               </div>
             )}
           </div>
@@ -3017,6 +3022,7 @@ export default function App() {
             <button className="primary-button" type="button" onClick={exportReports} disabled={reportLoading || !reportCycleId}>Descargar Excel</button>
           </div>}
           {reportError && <p className="auth-error" role="alert">{reportError}</p>}
+          <div id="report-selected-print">
           {reportLoading ? <p className="empty-state">Preparando reportes…</p> : selectedReport && !reportCycleId ? <p className="empty-state">Todavía no hay años registrados para consultar.</p> : selectedReport && reportCycleId ? (
             <>
               {selectedReport === 'participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && <>
@@ -3105,6 +3111,18 @@ export default function App() {
                   </section>
                 </div>
                 </>}
+                {selectedReport === 'asiste_como' && <section id="report-asiste-como" className="profile-card finance-records">
+                  <div className="report-breakdown-heading"><div><p className="eyebrow">DISTRIBUCIÓN POR TIPO DE PARTICIPANTE</p><p className="field-hint">{reportActiveParticipants.length} participantes activos</p></div></div>
+                  {reportTypeSummary.length === 0 ? <p className="empty-state">No hay participantes activos para mostrar.</p> : <div className="report-summary-scroll">
+                    {reportTypeSummary.map((item) => <article className="finance-record-row" key={item.tipo}><strong>{item.tipo}</strong><strong>{item.cantidad}</strong></article>)}
+                  </div>}
+                </section>}
+                {selectedReport === 'sexo' && <section id="report-sexo" className="profile-card finance-records">
+                  <div className="report-breakdown-heading"><div><p className="eyebrow">DISTRIBUCIÓN POR SEXO</p><p className="field-hint">{reportActiveParticipants.length} participantes activos</p></div></div>
+                  {reportSexSummary.length === 0 ? <p className="empty-state">No hay participantes activos para mostrar.</p> : <div className="report-summary-scroll">
+                    {reportSexSummary.map((item) => <article className="finance-record-row" key={item.sexo}><strong>{item.sexo}</strong><strong>{item.cantidad}</strong></article>)}
+                  </div>}
+                </section>}
                 {selectedReport === 'dietas' && <section id="report-dietas" className="profile-card finance-records report-print-area dietary-records"><div className="report-breakdown-heading"><p className="eyebrow">REPORTE PARA COCINA · DIETAS Y RESTRICCIONES · {reportSpecialDietParticipants.length}</p>{reportPreviewButtons('report-dietas', 'Reporte de dietas para cocina')}</div>
                   {reportSpecialDietParticipants.length > 0 && <div className="dietary-grid-header" aria-hidden="true"><span></span><span>Participante</span><span>Datos</span><span>Alimentación</span></div>}
                   {reportSpecialDietParticipants.length === 0 ? <p className="empty-state">No hay participantes inscritos en este año con dieta especial registrada.</p> : reportSpecialDietParticipants.map((person, index) => <article className="finance-record-row dietary-record-row" key={person.nombre + person.localidad + index}>
@@ -3129,6 +3147,7 @@ export default function App() {
               </section>}
             </>
           )}
+          </div>
         </section>
       ) : activeModule === 'Inscripciones' ? (
         <section className="work-section">
