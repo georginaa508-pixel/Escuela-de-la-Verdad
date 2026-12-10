@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase.js';
 const money = value => new Intl.NumberFormat('es-HN', { style: 'currency', currency: 'HNL', maximumFractionDigits: 2 }).format(value || 0);
 const normalize = value => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
 
-export default function Registro({ onBack, globalCycleId, profile }) {
+export default function Registro({ onBack, globalCycleId, profile, currentUserId }) {
   const [cycles, setCycles] = useState([]);
   const [cycleId, setCycleId] = useState(globalCycleId || '');
   const [rows, setRows] = useState([]);
@@ -98,7 +98,7 @@ export default function Registro({ onBack, globalCycleId, profile }) {
       llego: changes.llego ?? current.llego ?? true,
       fecha_hora_llegada: changes.llego === false ? null : (current.fecha_hora_llegada || new Date().toISOString()),
       formulario_firmado: changes.formulario_firmado ?? current.formulario_firmado ?? false,
-      registrado_por: profile?.id || null,
+      registrado_por: currentUserId || null,
     };
     const result = await supabase.from('registros_recepcion').upsert(payload, { onConflict: 'ciclo_id,participante_id' }).select('id, ciclo_id, participante_id, llego, fecha_hora_llegada, formulario_firmado').single();
     if (result.error) {
