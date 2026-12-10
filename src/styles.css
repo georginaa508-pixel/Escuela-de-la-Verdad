@@ -1262,3 +1262,83 @@ html {
   .registration-finance { grid-column:1 / -1; }
   .registration-time { grid-column:1 / -1; }
 }
+
+
+/* Cuadrícula alineada para el reporte de dietas y restricciones */
+.dietary-grid-header,
+.dietary-records > .dietary-record-row {
+  display: grid;
+  grid-template-columns: 36px minmax(220px, 1.35fr) minmax(150px, .85fr) minmax(260px, 1.5fr);
+  column-gap: 18px;
+  align-items: start;
+}
+.dietary-grid-header {
+  padding: 10px 0 9px;
+  border-bottom: 1px solid #e5ebe4;
+  color: #718078;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.dietary-records > .dietary-record-row {
+  justify-content: initial;
+  gap: 18px;
+  padding: 14px 0;
+}
+.dietary-records > .dietary-record-row::before {
+  width: 24px;
+  flex: none;
+  padding-top: 1px;
+}
+.dietary-records > .dietary-record-row > div {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dietary-records .dietary-name strong {
+  display: block;
+  color: #29483d;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.dietary-records .dietary-data span,
+.dietary-records .dietary-indication span {
+  display: block;
+  color: #7a8980;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.dietary-records .dietary-indication span { color: #68786f; }
+@media (max-width: 760px) {
+  .dietary-grid-header { display: none; }
+  .dietary-records > .dietary-record-row {
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 5px;
+    padding: 13px 0;
+  }
+  .dietary-records > .dietary-record-row::before {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 24px;
+  }
+  .dietary-records .dietary-name,
+  .dietary-records .dietary-data,
+  .dietary-records .dietary-indication {
+    grid-column: 2;
+  }
+  .dietary-records .dietary-data::before,
+  .dietary-records .dietary-indication::before {
+    display: block;
+    margin-bottom: 2px;
+    color: #87958b;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+  .dietary-records .dietary-data::before { content: "Datos"; }
+  .dietary-records .dietary-indication::before { content: "Alimentación"; }
+}
