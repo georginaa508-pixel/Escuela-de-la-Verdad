@@ -2981,13 +2981,13 @@ export default function App() {
               )}
             </section>
           )}
-          <div className="finance-toolbar">
+          {selectedReport && <div className="finance-toolbar">
             <label htmlFor="report-cycle">Año</label>
             <select id="report-cycle" value={reportCycleId} onChange={(event) => { setReportCycleId(event.target.value); setGlobalCycleId(event.target.value); }}><option value="">Seleccionar año</option>{reportCycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.anio} · {cycle.estado}</option>)}</select>
             <button className="text-button" type="button" onClick={loadReportData} disabled={reportLoading}>Actualizar datos</button>
             {selectedReport === 'participantes' && <button className="text-button report-print-trigger" type="button" onClick={() => window.print()} disabled={reportLoading || !reportCycleId || reportFilteredParticipants.length === 0}>Imprimir listado</button>}
             <button className="primary-button" type="button" onClick={exportReports} disabled={reportLoading || !reportCycleId}>Descargar Excel</button>
-          </div>
+          </div>}
           {reportError && <p className="auth-error" role="alert">{reportError}</p>}
           {reportLoading ? <p className="empty-state">Preparando reportes…</p> : selectedReport && !reportCycleId ? <p className="empty-state">Todavía no hay años registrados para consultar.</p> : selectedReport && reportCycleId ? (
             <>
