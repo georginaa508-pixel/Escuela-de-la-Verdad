@@ -2943,6 +2943,7 @@ export default function App() {
                   ...(['coordinacion_general', 'consulta'].includes(profile?.rol) ? [
                     { id: 'participantes', label: 'Participantes', detail: 'Listado y filtros de inscritos' },
                     { id: 'iglesias', label: 'Iglesias por localidad', detail: 'Distribución de participantes' },
+                    { id: 'niveles', label: 'Niveles', detail: 'Inscripciones e integrantes por nivel' },
                     { id: 'grupos', label: 'Grupos de estudio', detail: 'Integrantes por nivel y grupo' },
                     { id: 'dietas', label: 'Dietas y restricciones', detail: 'Información para cocina' },
                     { id: 'asiste_como', label: 'Asiste como', detail: 'Distribución por tipo de participante' },
@@ -2957,7 +2958,7 @@ export default function App() {
               </div>
             ) : (
               <div className="report-selected-bar">
-                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', finanzas: 'Finanzas' })[selectedReport]}</strong>
+                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', finanzas: 'Finanzas' })[selectedReport]}</strong>
                 <div className="report-selected-actions">
                   <button className="text-button" type="button" onClick={() => { setSelectedReport(''); setReportBreakdown({ type: '', id: '' }); }}>← Volver a reportes</button>
                   <button className="primary-button" type="button" onClick={() => openReportPreview('report-selected-print', ({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', finanzas: 'Finanzas' })[selectedReport], true)} disabled={reportLoading || !reportCycleId}>Imprimir</button>
@@ -3033,7 +3034,7 @@ export default function App() {
                   <article className="finance-summary-card"><span>Niveles con inscritos</span><strong>{reportLevelSummary.length}</strong></article>
                 </div>
                 </>}
-                {selectedReport === 'iglesias' && <><section id="report-iglesias" className="profile-card finance-records">
+                {selectedReport === 'iglesias' && <section id="report-iglesias" className="profile-card finance-records">
                   <div className="report-breakdown-heading"><p className="eyebrow">PARTICIPANTES POR LOCALIDAD</p>{reportPreviewButtons('report-iglesias', 'Participantes por localidad')}</div>
                   <p className="field-hint">Selecciona una localidad para ver sus integrantes inscritos.</p>
                   <div className="report-summary-scroll">
@@ -3045,9 +3046,24 @@ export default function App() {
                       </button>;
                     })}
                   </div>
-                </section>
-                <section className="profile-card finance-records">
-                  <p className="eyebrow">INSCRIPCIONES POR NIVEL</p>
+                  {reportBreakdown.type === 'localidad' && (
+                    <section className="profile-card finance-records report-breakdown-card">
+                      <div className="report-breakdown-heading">
+                        <div><p className="eyebrow">INTEGRANTES DE LA LOCALIDAD</p><h3>{reportBreakdownChurch?.nombre}</h3><p className="field-hint">{reportBreakdownRows.length} inscritos · Año {reportCycle?.anio}</p></div>
+                        <button className="text-button" type="button" onClick={() => setReportBreakdown({ type: '', id: '' })}>Cerrar</button>
+                      </div>
+                      {reportBreakdownRows.length === 0 ? <p className="empty-state">No hay integrantes inscritos en esta selección.</p> : (
+                        <div className="report-table-scroll" tabIndex="0" aria-label="Listado desplazable de integrantes">
+                          <table className="report-data-table"><thead><tr><th>Nombre completo</th><th>Nivel</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
+                            {reportBreakdownRows.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{reportLevels.find((level) => level.id === person.enrollment.nivel_id)?.nombre || 'Sin nivel'}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
+                          </tbody></table>
+                        </div>
+                      )}
+                    </section>
+                  )}
+                </section>}
+                {selectedReport === 'niveles' && <section id="report-niveles" className="profile-card finance-records">
+                  <div className="report-breakdown-heading"><p className="eyebrow">INSCRIPCIONES POR NIVEL</p>{reportPreviewButtons('report-niveles', 'Inscripciones por nivel')}</div>
                   <p className="field-hint">Selecciona un nivel para consultar sus integrantes, agrupados por localidad.</p>
                   <div className="report-summary-scroll">
                     {reportLevelSummary.length === 0 ? <p className="empty-state">No hay niveles con inscripciones en este año.</p> : reportLevelSummary.map((item) => {
@@ -3058,34 +3074,29 @@ export default function App() {
                       </button>;
                     })}
                   </div>
-                </section>
-                {reportBreakdown.type && (
-                  <section className="profile-card finance-records report-breakdown-card">
-                    <div className="report-breakdown-heading">
-                      <div><p className="eyebrow">INTEGRANTES SELECCIONADOS</p><h3>{reportBreakdown.type === 'localidad' ? reportBreakdownChurch?.nombre : reportBreakdownLevel?.nombre}</h3><p className="field-hint">{reportBreakdownRows.length} inscritos · Año {reportCycle?.anio}</p></div>
-                      <button className="text-button" type="button" onClick={() => setReportBreakdown({ type: '', id: '' })}>Cerrar</button>
-                    </div>
-                    {reportBreakdownRows.length === 0 ? <p className="empty-state">No hay integrantes inscritos en esta selección.</p> : (
-                      <div className="report-table-scroll" tabIndex="0" aria-label="Listado desplazable de integrantes">
-                        {reportBreakdown.type === 'nivel' ? reportBreakdownGroups.map((group) => (
-                          <div className="report-breakdown-group" key={group.id}>
-                            <h4>{group.nombre} <span>{group.people.length}</span></h4>
-                            <div className="report-table-inner">
-                              <table className="report-data-table"><thead><tr><th>Nombre completo</th><th>Localidad</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
-                                {group.people.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{group.nombre}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
-                              </tbody></table>
-                            </div>
-                          </div>
-                        )) : (
-                          <table className="report-data-table"><thead><tr><th>Nombre completo</th><th>Nivel</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
-                            {reportBreakdownRows.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{reportLevels.find((level) => level.id === person.enrollment.nivel_id)?.nombre || 'Sin nivel'}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
-                          </tbody></table>
-                        )}
+                  {reportBreakdown.type === 'nivel' && (
+                    <section className="profile-card finance-records report-breakdown-card">
+                      <div className="report-breakdown-heading">
+                        <div><p className="eyebrow">INTEGRANTES DEL NIVEL</p><h3>{reportBreakdownLevel?.nombre}</h3><p className="field-hint">{reportBreakdownRows.length} inscritos · Año {reportCycle?.anio}</p></div>
+                        <button className="text-button" type="button" onClick={() => setReportBreakdown({ type: '', id: '' })}>Cerrar</button>
                       </div>
-                    )}
-                  </section>
-                )}
-                </>}
+                      {reportBreakdownRows.length === 0 ? <p className="empty-state">No hay integrantes inscritos en esta selección.</p> : (
+                        <div className="report-table-scroll" tabIndex="0" aria-label="Listado desplazable de integrantes">
+                          {reportBreakdownGroups.map((group) => (
+                            <div className="report-breakdown-group" key={group.id}>
+                              <h4>{group.nombre} <span>{group.people.length}</span></h4>
+                              <div className="report-table-inner">
+                                <table className="report-data-table"><thead><tr><th>Nombre completo</th><th>Localidad</th><th>Asiste como</th><th>Estado</th></tr></thead><tbody>
+                                  {group.people.map((person) => <tr key={person.id}><td>{person.nombre_completo}</td><td>{group.nombre}</td><td>{formatParticipantType(person.tipo_participante)}</td><td>{person.enrollment.estado?.replaceAll('_', ' ') || '—'}</td></tr>)}
+                                </tbody></table>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  )}
+                </section>}
                 {selectedReport === 'grupos' && <section id="report-grupos" className="profile-card finance-records groups-print-area">
                   <div className="report-breakdown-heading">
                     <div><p className="eyebrow">GRUPOS DE ESTUDIO · {reportCycle?.anio}</p><p className="field-hint">{reportCycleStudyGroups.length} grupos · {reportCycleStudyGroups.reduce((sum,g)=>sum+(g.grupo_estudio_integrantes||[]).length,0)} integrantes</p></div>
