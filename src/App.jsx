@@ -3067,7 +3067,7 @@ export default function App() {
                       </article>;
                     })}
                   </div>}
-                </section>
+                </section>}
                 {selectedReport === 'participantes' && <><div className="finance-summary-grid">
                   <section className="profile-card finance-records"><p className="eyebrow">PARTICIPANTES POR TIPO</p>
                     {reportTypeSummary.length === 0 ? <p className="empty-state">No hay datos para mostrar.</p> : reportTypeSummary.map((item) => <article className="finance-record-row" key={item.tipo}><strong>{item.tipo}</strong><strong>{item.cantidad}</strong></article>)}
@@ -3081,7 +3081,7 @@ export default function App() {
                   {reportSpecialDietParticipants.length === 0 ? <p className="empty-state">No hay participantes inscritos en este año con dieta especial registrada.</p> : reportSpecialDietParticipants.map((person, index) => <article className="finance-record-row" key={person.nombre + person.localidad + index}>
                     <div><strong>{person.nombre}</strong><p className="work-intro">{person.localidad} · {person.tipo}</p><span>{person.indicacion}</span></div>
                   </article>)}
-                </section>
+                </section>}
                 {selectedReport === 'participantes' && <section className="profile-card finance-records"><p className="eyebrow">ESTADO DE INSCRIPCIONES · {reportCycle?.anio}</p>
                   {reportEnrollmentStatusSummary.length === 0 ? <p className="empty-state">No hay inscripciones para mostrar.</p> : reportEnrollmentStatusSummary.map((item) => <article className="finance-record-row" key={item.estado}><strong>{item.estado}</strong><strong>{item.cantidad}</strong></article>)}
                 </section>}
