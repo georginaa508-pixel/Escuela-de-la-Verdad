@@ -2930,6 +2930,7 @@ export default function App() {
               <option value="asistencia" disabled>Asistencia (en preparación)</option>
             </select>
           </div>
+          {!selectedReport && <p className="empty-state">Selecciona un reporte para visualizarlo.</p>}
           {selectedReport === 'participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
             <section id="report-participantes" className="profile-card finance-records report-print-area">
               <div className="report-breakdown-heading"><p className="eyebrow">LISTADO DE INSCRITOS</p>{reportPreviewButtons('report-participantes', 'Listado de participantes')}</div>
@@ -2995,6 +2996,7 @@ export default function App() {
                   <article className="finance-summary-card"><span>Localidades participantes</span><strong>{reportLocalitySummary.length}</strong></article>
                   <article className="finance-summary-card"><span>Niveles con inscritos</span><strong>{reportLevelSummary.length}</strong></article>
                 </div>
+                </>}
                 {selectedReport === 'iglesias' && <><section id="report-iglesias" className="profile-card finance-records">
                   <div className="report-breakdown-heading"><p className="eyebrow">PARTICIPANTES POR LOCALIDAD</p>{reportPreviewButtons('report-iglesias', 'Participantes por localidad')}</div>
                   <p className="field-hint">Selecciona una localidad para ver sus integrantes inscritos.</p>
