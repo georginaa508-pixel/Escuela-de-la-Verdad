@@ -2921,10 +2921,12 @@ export default function App() {
             <label htmlFor="report-type-select">¿Qué reporte deseas consultar?</label>
             <select id="report-type-select" value={selectedReport} onChange={(event) => { setSelectedReport(event.target.value); setReportBreakdown({ type: '', id: '' }); }}>
               <option value="">Seleccionar reporte</option>
-              <option value="participantes">Participantes</option>
-              <option value="iglesias">Iglesias por localidad</option>
-              <option value="grupos">Grupos de estudio</option>
-              <option value="dietas">Dietas y restricciones para cocina</option>
+              {['coordinacion_general', 'consulta'].includes(profile?.rol) && <>
+                <option value="participantes">Participantes</option>
+                <option value="iglesias">Iglesias por localidad</option>
+                <option value="grupos">Grupos de estudio</option>
+                <option value="dietas">Dietas y restricciones para cocina</option>
+              </>}
               {profile?.rol !== 'consulta' && <option value="finanzas">Finanzas</option>}
               <option value="cabanas" disabled>Cabañas (en preparación)</option>
               <option value="asistencia" disabled>Asistencia (en preparación)</option>
@@ -2983,11 +2985,11 @@ export default function App() {
             <label htmlFor="report-cycle">Año</label>
             <select id="report-cycle" value={reportCycleId} onChange={(event) => { setReportCycleId(event.target.value); setGlobalCycleId(event.target.value); }}><option value="">Seleccionar año</option>{reportCycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.anio} · {cycle.estado}</option>)}</select>
             <button className="text-button" type="button" onClick={loadReportData} disabled={reportLoading}>Actualizar datos</button>
-            <button className="text-button report-print-trigger" type="button" onClick={() => window.print()} disabled={reportLoading || !reportCycleId || reportFilteredParticipants.length === 0}>Imprimir listado</button>
+            {selectedReport === 'participantes' && <button className="text-button report-print-trigger" type="button" onClick={() => window.print()} disabled={reportLoading || !reportCycleId || reportFilteredParticipants.length === 0}>Imprimir listado</button>}
             <button className="primary-button" type="button" onClick={exportReports} disabled={reportLoading || !reportCycleId}>Descargar Excel</button>
           </div>
           {reportError && <p className="auth-error" role="alert">{reportError}</p>}
-          {reportLoading ? <p className="empty-state">Preparando reportes…</p> : !reportCycleId ? <p className="empty-state">Todavía no hay años registrados para consultar.</p> : (
+          {reportLoading ? <p className="empty-state">Preparando reportes…</p> : selectedReport && !reportCycleId ? <p className="empty-state">Todavía no hay años registrados para consultar.</p> : selectedReport && reportCycleId ? (
             <>
               {selectedReport === 'participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && <>
                 <div className="finance-summary-grid">
