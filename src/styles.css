@@ -1268,9 +1268,11 @@ html {
 .dietary-grid-header,
 .dietary-records > .dietary-record-row {
   display: grid;
-  grid-template-columns: 36px minmax(220px, 1.35fr) minmax(150px, .85fr) minmax(260px, 1.5fr);
-  column-gap: 18px;
+  grid-template-columns: 34px minmax(0, 1.25fr) minmax(0, .9fr) minmax(0, 1.4fr);
+  column-gap: 14px;
   align-items: start;
+  box-sizing: border-box;
+  width: 100%;
 }
 .dietary-grid-header {
   padding: 10px 0 9px;
@@ -1283,19 +1285,27 @@ html {
 }
 .dietary-records > .dietary-record-row {
   justify-content: initial;
-  gap: 18px;
+  gap: 14px;
   padding: 14px 0;
 }
 .dietary-records > .dietary-record-row::before {
-  width: 24px;
-  flex: none;
-  padding-top: 1px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: 100%;
+  min-width: 0;
+  flex: initial;
+  padding: 1px 2px 0 0;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
 }
 .dietary-records > .dietary-record-row > div {
   display: block;
   width: 100%;
   min-width: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 .dietary-records .dietary-name strong {
   display: block;
@@ -1309,8 +1319,21 @@ html {
   color: #7a8980;
   font-size: 11px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .dietary-records .dietary-indication span { color: #68786f; }
+
+/* En pantallas de computadora más estrechas, se compactan los espacios */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .dietary-grid-header,
+  .dietary-records > .dietary-record-row {
+    grid-template-columns: 28px minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, 1.25fr);
+    column-gap: 10px;
+  }
+  .dietary-records > .dietary-record-row { gap: 10px; }
+  .dietary-grid-header { font-size: 8px; letter-spacing: .05em; }
+}
+
 @media (max-width: 760px) {
   .dietary-grid-header { display: none; }
   .dietary-records > .dietary-record-row {
@@ -1323,6 +1346,7 @@ html {
     grid-column: 1;
     grid-row: 1 / span 3;
     width: 24px;
+    justify-content: flex-end;
   }
   .dietary-records .dietary-name,
   .dietary-records .dietary-data,
