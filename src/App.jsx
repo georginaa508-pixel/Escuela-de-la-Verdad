@@ -1334,6 +1334,7 @@ export default function App() {
   const [financePaymentMethod, setFinancePaymentMethod] = useState('efectivo');
   const [financePaymentReference, setFinancePaymentReference] = useState('');
   const [reportLoading, setReportLoading] = useState(false);
+  const [selectedReport, setSelectedReport] = useState('');
   const [reportError, setReportError] = useState('');
   const [reportCycles, setReportCycles] = useState([]);
   const [reportCycleId, setReportCycleId] = useState('');
@@ -2916,20 +2917,20 @@ export default function App() {
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
           <div className="section-heading"><div><p className="eyebrow">CONSULTAS Y RESÚMENES</p><h2>Reportes</h2><p className="work-intro">Consulta la participación, distribución por localidad, nivel y grupos del año.</p></div><span className="module-count">{reportCycle?.anio || 'Año'}</span></div>
-          <nav className="report-shortcuts" aria-label="Tipos de reportes">
-            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-participantes')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Participantes</strong><span>Listado, filtros y resumen general</span></button>
-            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-iglesias')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Iglesias</strong><span>Inscritos por localidad</span></button>
-            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-grupos')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Grupos</strong><span>Integrantes por nivel y sexo</span></button>
-            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-dietas')?.scrollIntoView({behavior:'smooth',block:'start'})}><strong>Dietas</strong><span>Restricciones e indicaciones para cocina</span></button>
-            <button type="button" className="report-shortcut" onClick={() => document.getElementById('report-finanzas')?.scrollIntoView({behavior:'smooth',block:'start'})} disabled={profile?.rol === 'consulta'}><strong>Finanzas</strong><span>Cuotas, abonos, ingresos y gastos</span></button>
-            <div className="report-shortcut report-shortcut-pending"><strong>Cabañas</strong><span>Reporte de asignaciones en preparación</span></div>
-            <div className="report-shortcut report-shortcut-pending"><strong>Asistencia</strong><span>Reporte de llegada en preparación</span></div>
-          </nav>
-          <div className="report-export-all">
-            <button type="button" className="primary-button" onClick={exportReports} disabled={reportLoading || !reportCycleId}>Exportar todos los reportes a Excel</button>
-            <span>Descarga en un solo archivo los listados y resúmenes disponibles del año.</span>
+          <div className="report-selector participant-field">
+            <label htmlFor="report-type-select">¿Qué reporte deseas consultar?</label>
+            <select id="report-type-select" value={selectedReport} onChange={(event) => { setSelectedReport(event.target.value); setReportBreakdown({ type: '', id: '' }); }}>
+              <option value="">Seleccionar reporte</option>
+              <option value="participantes">Participantes</option>
+              <option value="iglesias">Iglesias por localidad</option>
+              <option value="grupos">Grupos de estudio</option>
+              <option value="dietas">Dietas y restricciones para cocina</option>
+              {profile?.rol !== 'consulta' && <option value="finanzas">Finanzas</option>}
+              <option value="cabanas" disabled>Cabañas (en preparación)</option>
+              <option value="asistencia" disabled>Asistencia (en preparación)</option>
+            </select>
           </div>
-          {['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
+          {selectedReport === 'participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
             <section id="report-participantes" className="profile-card finance-records report-print-area">
               <div className="report-breakdown-heading"><p className="eyebrow">LISTADO DE INSCRITOS</p>{reportPreviewButtons('report-participantes', 'Listado de participantes')}</div>
               <p className="work-intro">Selecciona uno o varios criterios. El listado y la hoja «Listado filtrado» del Excel mostrarán únicamente las coincidencias.</p>
@@ -2987,14 +2988,14 @@ export default function App() {
           {reportError && <p className="auth-error" role="alert">{reportError}</p>}
           {reportLoading ? <p className="empty-state">Preparando reportes…</p> : !reportCycleId ? <p className="empty-state">Todavía no hay años registrados para consultar.</p> : (
             <>
-              {['coordinacion_general', 'consulta'].includes(profile?.rol) && <>
+              {selectedReport === 'participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && <>
                 <div className="finance-summary-grid">
                   <article className="finance-summary-card"><span>Participantes activos</span><strong>{reportActiveParticipants.length}</strong></article>
                   <article className="finance-summary-card"><span>Inscripciones del año</span><strong>{reportCycleEnrollments.length}</strong></article>
                   <article className="finance-summary-card"><span>Localidades participantes</span><strong>{reportLocalitySummary.length}</strong></article>
                   <article className="finance-summary-card"><span>Niveles con inscritos</span><strong>{reportLevelSummary.length}</strong></article>
                 </div>
-                <section id="report-iglesias" className="profile-card finance-records">
+                {selectedReport === 'iglesias' && <><section id="report-iglesias" className="profile-card finance-records">
                   <div className="report-breakdown-heading"><p className="eyebrow">PARTICIPANTES POR LOCALIDAD</p>{reportPreviewButtons('report-iglesias', 'Participantes por localidad')}</div>
                   <p className="field-hint">Selecciona una localidad para ver sus integrantes inscritos.</p>
                   <div className="report-summary-scroll">
@@ -3046,7 +3047,8 @@ export default function App() {
                     )}
                   </section>
                 )}
-                <section id="report-grupos" className="profile-card finance-records groups-print-area">
+                </>}
+                {selectedReport === 'grupos' && <section id="report-grupos" className="profile-card finance-records groups-print-area">
                   <div className="report-breakdown-heading">
                     <div><p className="eyebrow">GRUPOS DE ESTUDIO · {reportCycle?.anio}</p><p className="field-hint">{reportCycleStudyGroups.length} grupos · {reportCycleStudyGroups.reduce((sum,g)=>sum+(g.grupo_estudio_integrantes||[]).length,0)} integrantes</p></div>
                     {reportPreviewButtons('report-grupos', 'Grupos de estudio')}
@@ -3062,7 +3064,7 @@ export default function App() {
                     })}
                   </div>}
                 </section>
-                <div className="finance-summary-grid">
+                {selectedReport === 'participantes' && <><div className="finance-summary-grid">
                   <section className="profile-card finance-records"><p className="eyebrow">PARTICIPANTES POR TIPO</p>
                     {reportTypeSummary.length === 0 ? <p className="empty-state">No hay datos para mostrar.</p> : reportTypeSummary.map((item) => <article className="finance-record-row" key={item.tipo}><strong>{item.tipo}</strong><strong>{item.cantidad}</strong></article>)}
                   </section>
@@ -3070,16 +3072,17 @@ export default function App() {
                     {reportSexSummary.length === 0 ? <p className="empty-state">No hay datos para mostrar.</p> : reportSexSummary.map((item) => <article className="finance-record-row" key={item.sexo}><strong>{item.sexo}</strong><strong>{item.cantidad}</strong></article>)}
                   </section>
                 </div>
-                <section id="report-dietas" className="profile-card finance-records report-print-area"><div className="report-breakdown-heading"><p className="eyebrow">REPORTE PARA COCINA · DIETAS Y RESTRICCIONES · {reportSpecialDietParticipants.length}</p>{reportPreviewButtons('report-dietas', 'Reporte de dietas para cocina')}</div>
+                </>}
+                {selectedReport === 'dietas' && <section id="report-dietas" className="profile-card finance-records report-print-area"><div className="report-breakdown-heading"><p className="eyebrow">REPORTE PARA COCINA · DIETAS Y RESTRICCIONES · {reportSpecialDietParticipants.length}</p>{reportPreviewButtons('report-dietas', 'Reporte de dietas para cocina')}</div>
                   {reportSpecialDietParticipants.length === 0 ? <p className="empty-state">No hay participantes inscritos en este año con dieta especial registrada.</p> : reportSpecialDietParticipants.map((person, index) => <article className="finance-record-row" key={person.nombre + person.localidad + index}>
                     <div><strong>{person.nombre}</strong><p className="work-intro">{person.localidad} · {person.tipo}</p><span>{person.indicacion}</span></div>
                   </article>)}
                 </section>
-                <section className="profile-card finance-records"><p className="eyebrow">ESTADO DE INSCRIPCIONES · {reportCycle?.anio}</p>
+                {selectedReport === 'participantes' && <section className="profile-card finance-records"><p className="eyebrow">ESTADO DE INSCRIPCIONES · {reportCycle?.anio}</p>
                   {reportEnrollmentStatusSummary.length === 0 ? <p className="empty-state">No hay inscripciones para mostrar.</p> : reportEnrollmentStatusSummary.map((item) => <article className="finance-record-row" key={item.estado}><strong>{item.estado}</strong><strong>{item.cantidad}</strong></article>)}
-                </section>
+                </section>}
               </>}
-              {profile?.rol !== 'consulta' && <section id="report-finanzas" className="profile-card finance-records"><div className="report-breakdown-heading"><p className="eyebrow">RESUMEN FINANCIERO · {reportCycle?.anio}</p>{reportPreviewButtons('report-finanzas', 'Resumen financiero')}</div>
+              {selectedReport === 'finanzas' && profile?.rol !== 'consulta' && <section id="report-finanzas" className="profile-card finance-records"><div className="report-breakdown-heading"><p className="eyebrow">RESUMEN FINANCIERO · {reportCycle?.anio}</p>{reportPreviewButtons('report-finanzas', 'Resumen financiero')}</div>
                 <div className="finance-summary-grid">
                   <article className="finance-summary-card"><span>Cuotas asignadas</span><strong>L {reportTotalFees.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
                   <article className="finance-summary-card"><span>Abonos recibidos</span><strong>L {reportTotalPaid.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
