@@ -2711,7 +2711,7 @@ export default function App() {
       ) : activeModule === 'Niños' ? (
         <NinosAcompanantes onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
       ) : activeModule === 'Registro' && profile?.rol === 'coordinacion_general' ? (
-        <Registro onBack={() => setActiveModule('')} globalCycleId={globalCycleId} profile={profile} />
+        <Registro onBack={() => setActiveModule('')} globalCycleId={globalCycleId} profile={profile} currentUserId={session.user.id} />
       ) : activeModule === 'Iglesias' ? (
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
