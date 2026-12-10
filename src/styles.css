@@ -1548,3 +1548,49 @@ html {
     padding: 16px;
   }
 }
+
+
+/* Reporte de grupos: hermanas y hermanos en columnas paralelas */
+.study-groups-report-pairs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+.study-groups-report-pair {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #e5ebe4;
+  border-radius: 8px;
+  break-inside: avoid;
+}
+.study-groups-report-pair-title {
+  margin: 0 0 10px;
+  color: #29483d;
+  font-size: 13px;
+}
+.study-groups-report-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.study-groups-report-columns .study-groups-report-item {
+  min-width: 0;
+  padding: 10px;
+  background: #fbfcfb;
+}
+.study-groups-report-columns .study-groups-report-item > div strong {
+  letter-spacing: .03em;
+}
+@media (max-width: 520px) {
+  .study-groups-report-columns { gap: 7px; }
+  .study-groups-report-columns .study-groups-report-item { padding: 8px; }
+  .study-groups-report-columns .study-groups-report-item > div strong { font-size: 11px; }
+}
+@media print {
+  body.printing-study-groups .study-groups-report-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+}
