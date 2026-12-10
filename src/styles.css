@@ -1594,3 +1594,29 @@ html {
     gap: 10px !important;
   }
 }
+
+
+/* Dietas: mostrar únicamente participante y dieta indicada */
+.dietary-grid-header,
+.dietary-records > .dietary-record-row {
+  grid-template-columns: 34px minmax(0, 1.1fr) minmax(0, 1.4fr);
+}
+.dietary-records > .dietary-record-row::before {
+  grid-row: 1 / span 2;
+}
+.dietary-records .dietary-name,
+.dietary-records .dietary-indication {
+  min-width: 0;
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .dietary-grid-header,
+  .dietary-records > .dietary-record-row {
+    grid-template-columns: 28px minmax(0, 1.1fr) minmax(0, 1.3fr);
+  }
+}
+@media (max-width: 760px) {
+  .dietary-records > .dietary-record-row::before { grid-row: 1 / span 2; }
+  .dietary-records .dietary-name,
+  .dietary-records .dietary-indication { grid-column: 2; }
+  .dietary-records .dietary-indication::before { content: "Dieta"; }
+}
