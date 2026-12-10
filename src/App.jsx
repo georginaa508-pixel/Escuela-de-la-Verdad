@@ -3085,7 +3085,6 @@ export default function App() {
                 {selectedReport === 'participantes' && <section className="profile-card finance-records"><p className="eyebrow">ESTADO DE INSCRIPCIONES · {reportCycle?.anio}</p>
                   {reportEnrollmentStatusSummary.length === 0 ? <p className="empty-state">No hay inscripciones para mostrar.</p> : reportEnrollmentStatusSummary.map((item) => <article className="finance-record-row" key={item.estado}><strong>{item.estado}</strong><strong>{item.cantidad}</strong></article>)}
                 </section>}
-              </>}
               {selectedReport === 'finanzas' && profile?.rol !== 'consulta' && <section id="report-finanzas" className="profile-card finance-records"><div className="report-breakdown-heading"><p className="eyebrow">RESUMEN FINANCIERO · {reportCycle?.anio}</p>{reportPreviewButtons('report-finanzas', 'Resumen financiero')}</div>
                 <div className="finance-summary-grid">
                   <article className="finance-summary-card"><span>Cuotas asignadas</span><strong>L {reportTotalFees.toLocaleString('es-HN', {minimumFractionDigits:2})}</strong></article>
