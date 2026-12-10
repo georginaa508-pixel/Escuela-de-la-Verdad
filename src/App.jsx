@@ -3077,9 +3077,12 @@ export default function App() {
                   </section>
                 </div>
                 </>}
-                {selectedReport === 'dietas' && <section id="report-dietas" className="profile-card finance-records report-print-area"><div className="report-breakdown-heading"><p className="eyebrow">REPORTE PARA COCINA · DIETAS Y RESTRICCIONES · {reportSpecialDietParticipants.length}</p>{reportPreviewButtons('report-dietas', 'Reporte de dietas para cocina')}</div>
-                  {reportSpecialDietParticipants.length === 0 ? <p className="empty-state">No hay participantes inscritos en este año con dieta especial registrada.</p> : reportSpecialDietParticipants.map((person, index) => <article className="finance-record-row" key={person.nombre + person.localidad + index}>
-                    <div><strong>{person.nombre}</strong><p className="work-intro">{person.localidad} · {person.tipo}</p><span>{person.indicacion}</span></div>
+                {selectedReport === 'dietas' && <section id="report-dietas" className="profile-card finance-records report-print-area dietary-records"><div className="report-breakdown-heading"><p className="eyebrow">REPORTE PARA COCINA · DIETAS Y RESTRICCIONES · {reportSpecialDietParticipants.length}</p>{reportPreviewButtons('report-dietas', 'Reporte de dietas para cocina')}</div>
+                  {reportSpecialDietParticipants.length > 0 && <div className="dietary-grid-header" aria-hidden="true"><span></span><span>Participante</span><span>Datos</span><span>Alimentación</span></div>}
+                  {reportSpecialDietParticipants.length === 0 ? <p className="empty-state">No hay participantes inscritos en este año con dieta especial registrada.</p> : reportSpecialDietParticipants.map((person, index) => <article className="finance-record-row dietary-record-row" key={person.nombre + person.localidad + index}>
+                    <div className="dietary-name"><strong>{person.nombre}</strong></div>
+                    <div className="dietary-data"><span>{person.localidad} · {person.tipo}</span></div>
+                    <div className="dietary-indication"><span>{person.indicacion}</span></div>
                   </article>)}
                 </section>}
                 {selectedReport === 'participantes' && <section className="profile-card finance-records"><p className="eyebrow">ESTADO DE INSCRIPCIONES · {reportCycle?.anio}</p>
