@@ -2935,22 +2935,26 @@ export default function App() {
         <section className="work-section">
           <button className="back-button" type="button" onClick={() => setActiveModule('')}>← Volver a módulos</button>
           <div className="section-heading"><div><p className="eyebrow">CONSULTAS Y RESÚMENES</p><h2>Reportes</h2><p className="work-intro">Consulta la participación, distribución por localidad, nivel y grupos del año.</p></div><span className="module-count">{reportCycle?.anio || 'Año'}</span></div>
-          <div className="report-selector participant-field">
-            <label htmlFor="report-type-select">¿Qué reporte deseas consultar?</label>
-            <select id="report-type-select" value={selectedReport} onChange={(event) => { setSelectedReport(event.target.value); setReportBreakdown({ type: '', id: '' }); }}>
-              <option value="">Seleccionar reporte</option>
-              {['coordinacion_general', 'consulta'].includes(profile?.rol) && <>
-                <option value="participantes">Participantes</option>
-                <option value="iglesias">Iglesias por localidad</option>
-                <option value="grupos">Grupos de estudio</option>
-                <option value="dietas">Dietas y restricciones para cocina</option>
-              </>}
-              {profile?.rol !== 'consulta' && <option value="finanzas">Finanzas</option>}
-              <option value="cabanas" disabled>Cabañas (en preparación)</option>
-              <option value="asistencia" disabled>Asistencia (en preparación)</option>
-            </select>
+          <div className="report-picker">
+            <p className="report-picker-label">Selecciona el reporte que deseas consultar</p>
+            <div className="report-picker-buttons">
+              {[
+                ...(['coordinacion_general', 'consulta'].includes(profile?.rol) ? [
+                  { id: 'participantes', label: 'Participantes', detail: 'Listado y filtros de inscritos' },
+                  { id: 'iglesias', label: 'Iglesias por localidad', detail: 'Distribución de participantes' },
+                  { id: 'grupos', label: 'Grupos de estudio', detail: 'Integrantes por nivel y grupo' },
+                  { id: 'dietas', label: 'Dietas y restricciones', detail: 'Información para cocina' }
+                ] : []),
+                ...(profile?.rol !== 'consulta' ? [{ id: 'finanzas', label: 'Finanzas', detail: 'Cuotas, pagos y saldos' }] : [])
+              ].map((item) => (
+                <button key={item.id} type="button" className={`report-picker-button ${selectedReport === item.id ? 'selected' : ''}`} aria-pressed={selectedReport === item.id} onClick={() => { setSelectedReport(item.id); setReportBreakdown({ type: '', id: '' }); }}>
+                  <strong>{item.label}</strong><span>{item.detail}</span>
+                </button>
+              ))}
+            </div>
+            {selectedReport && <button className="text-button report-change-button" type="button" onClick={() => { setSelectedReport(''); setReportBreakdown({ type: '', id: '' }); }}>← Cambiar reporte</button>}
           </div>
-          {!selectedReport && <p className="empty-state">Selecciona un reporte para visualizarlo.</p>}
+          {!selectedReport && <p className="empty-state">Selecciona uno de los reportes para visualizar únicamente ese reporte.</p>}
           {selectedReport === 'participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
             <section id="report-participantes" className="profile-card finance-records report-print-area">
               <div className="report-breakdown-heading"><p className="eyebrow">LISTADO DE INSCRITOS</p>{reportPreviewButtons('report-participantes', 'Listado de participantes')}</div>
