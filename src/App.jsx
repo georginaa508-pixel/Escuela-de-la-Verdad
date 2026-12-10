@@ -3102,15 +3102,7 @@ export default function App() {
                     })}
                   </div>}
                 </section>}
-                {selectedReport === 'participantes' && <><div className="finance-summary-grid">
-                  <section className="profile-card finance-records"><p className="eyebrow">PARTICIPANTES POR TIPO</p>
-                    {reportTypeSummary.length === 0 ? <p className="empty-state">No hay datos para mostrar.</p> : reportTypeSummary.map((item) => <article className="finance-record-row" key={item.tipo}><strong>{item.tipo}</strong><strong>{item.cantidad}</strong></article>)}
-                  </section>
-                  <section className="profile-card finance-records"><p className="eyebrow">PARTICIPANTES POR SEXO</p>
-                    {reportSexSummary.length === 0 ? <p className="empty-state">No hay datos para mostrar.</p> : reportSexSummary.map((item) => <article className="finance-record-row" key={item.sexo}><strong>{item.sexo}</strong><strong>{item.cantidad}</strong></article>)}
-                  </section>
-                </div>
-                </>}
+
                 {selectedReport === 'asiste_como' && <section id="report-asiste-como" className="profile-card finance-records">
                   <div className="report-breakdown-heading"><div><p className="eyebrow">DISTRIBUCIÓN POR TIPO DE PARTICIPANTE</p><p className="field-hint">{reportActiveParticipants.length} participantes activos</p></div></div>
                   {reportTypeSummary.length === 0 ? <p className="empty-state">No hay participantes activos para mostrar.</p> : <div className="report-summary-scroll">
