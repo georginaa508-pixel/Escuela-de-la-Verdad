@@ -2275,6 +2275,30 @@ export default function App() {
     { sexo: 'Hermanos', cantidad: reportActiveParticipants.filter((person) => person.sexo === 'M').length },
     { sexo: 'Sin dato', cantidad: reportActiveParticipants.filter((person) => !['F', 'M'].includes(person.sexo)).length },
   ].filter((item) => item.cantidad > 0);
+  const reportYouthByBook = reportLevels.map((level) => {
+    const members = reportActiveParticipants.filter((person) =>
+      person.tipo_participante === 'joven' && reportEnrollmentByParticipant.get(person.id)?.nivel_id === level.id
+    );
+    return {
+      nivel: formatLevelName(level.nombre),
+      hermanas: members.filter((person) => person.sexo === 'F').length,
+      hermanos: members.filter((person) => person.sexo === 'M').length,
+      sinDato: members.filter((person) => !['F', 'M'].includes(person.sexo)).length,
+      total: members.length,
+    };
+  });
+  const reportYouthByBookTotals = reportYouthByBook.reduce((totals, row) => ({
+    hermanas: totals.hermanas + row.hermanas,
+    hermanos: totals.hermanos + row.hermanos,
+    sinDato: totals.sinDato + row.sinDato,
+    total: totals.total + row.total,
+  }), { hermanas: 0, hermanos: 0, sinDato: 0, total: 0 });
+  const reportServersBySex = [
+    { sexo: 'Hermanas', cantidad: reportActiveParticipants.filter((person) => ['servidor', 'entrenante'].includes(person.tipo_participante) && person.sexo === 'F').length },
+    { sexo: 'Hermanos', cantidad: reportActiveParticipants.filter((person) => ['servidor', 'entrenante'].includes(person.tipo_participante) && person.sexo === 'M').length },
+    { sexo: 'Sin dato', cantidad: reportActiveParticipants.filter((person) => ['servidor', 'entrenante'].includes(person.tipo_participante) && !['F', 'M'].includes(person.sexo)).length },
+  ];
+  const reportServersTotal = reportServersBySex.reduce((total, row) => total + row.cantidad, 0);
   const reportSpecialDietParticipants = reportActiveParticipants
     .filter((person) => reportEnrollmentByParticipant.has(person.id) && person.dieta_especial?.trim() && !/^ninguna$/i.test(person.dieta_especial.trim()))
     .map((person) => ({
@@ -2372,6 +2396,8 @@ export default function App() {
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportLevelSummary), 'Por nivel');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportTypeSummary), 'Por tipo');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportSexSummary), 'Por sexo');
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportYouthByBook.map((row) => ({ Libro: row.nivel, Hermanas: row.hermanas, Hermanos: row.hermanos, 'Sin dato': row.sinDato, Total: row.total }))), 'Jóvenes por libro y sexo');
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportServersBySex), 'Servidores por sexo');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportEnrollmentStatusSummary), 'Estado inscripciones');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportSpecialDietParticipants.map((person) => ({ Participante: person.nombre, Localidad: person.localidad, 'Asiste como': person.tipo, 'Dieta especial': person.indicacion }))), 'Dieta especial');
     }
@@ -3055,7 +3081,9 @@ export default function App() {
                     { id: 'grupos', label: 'Grupos de estudio', detail: 'Integrantes por nivel y grupo' },
                     { id: 'dietas', label: 'Dietas y restricciones', detail: 'Información para cocina' },
                     { id: 'asiste_como', label: 'Asiste como', detail: 'Distribución por tipo de participante' },
-                    { id: 'sexo', label: 'Sexo', detail: 'Distribución de hermanas y hermanos' }
+                    { id: 'sexo', label: 'Sexo', detail: 'Distribución general de participantes' },
+                    { id: 'jovenes_libro_sexo', label: 'Jóvenes por libro y sexo', detail: 'Hermanas y hermanos en cada libro' },
+                    { id: 'servidores_sexo', label: 'Servidores por sexo', detail: 'Hermanas y hermanos servidores' }
                   ] : []),
                   ...(profile?.rol !== 'consulta' ? [{ id: 'finanzas', label: 'Finanzas', detail: 'Cuotas, pagos y saldos' }] : [])
                 ].map((item) => (
@@ -3066,7 +3094,7 @@ export default function App() {
               </div>
             ) : (
               <div className="report-selected-bar">
-                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', finanzas: 'Finanzas' })[selectedReport]}</strong>
+                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', jovenes_libro_sexo: 'Jóvenes por libro y sexo', servidores_sexo: 'Servidores por sexo', finanzas: 'Finanzas' })[selectedReport]}</strong>
                 <div className="report-selected-actions">
                   <button className="text-button" type="button" onClick={() => { setSelectedReport(''); setReportBreakdown({ type: '', id: '' }); }}>← Volver a reportes</button>
                   <button className="primary-button" type="button" onClick={() => openReportPreview('report-selected-print', ({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', finanzas: 'Finanzas' })[selectedReport], true)} disabled={reportLoading || !reportCycleId}>Imprimir</button>
@@ -3254,6 +3282,24 @@ export default function App() {
                   {reportSexSummary.length === 0 ? <p className="empty-state">No hay participantes activos para mostrar.</p> : <div className="report-summary-scroll">
                     {reportSexSummary.map((item) => <article className="finance-record-row" key={item.sexo}><strong>{item.sexo}</strong><strong>{item.cantidad}</strong></article>)}
                   </div>}
+                </section>}
+                {selectedReport === 'jovenes_libro_sexo' && <section id="report-jovenes-libro-sexo" className="profile-card finance-records report-print-area">
+                  <div className="report-breakdown-heading"><div><p className="eyebrow">JÓVENES POR LIBRO Y SEXO · {reportYouthByBookTotals.total}</p><p className="field-hint">Año {reportCycle?.anio}. Se cuentan jóvenes inscritos con registro activo.</p></div>{reportPreviewButtons('report-jovenes-libro-sexo', 'Jóvenes por libro y sexo')}</div>
+                  {reportYouthByBook.length === 0 ? <p className="empty-state">No hay libros configurados para este año.</p> : (
+                    <div className="report-table-scroll" tabIndex="0" aria-label="Reporte de jóvenes por libro y sexo">
+                      <table className="report-data-table"><thead><tr><th>Libro</th><th>Hermanas</th><th>Hermanos</th><th>Sin dato</th><th>Total</th></tr></thead>
+                        <tbody>{reportYouthByBook.map((row) => <tr key={row.nivel}><td>{row.nivel}</td><td>{row.hermanas}</td><td>{row.hermanos}</td><td>{row.sinDato}</td><td><strong>{row.total}</strong></td></tr>)}</tbody>
+                        <tfoot><tr><th>Total</th><th>{reportYouthByBookTotals.hermanas}</th><th>{reportYouthByBookTotals.hermanos}</th><th>{reportYouthByBookTotals.sinDato}</th><th>{reportYouthByBookTotals.total}</th></tr></tfoot>
+                      </table>
+                    </div>
+                  )}
+                </section>}
+                {selectedReport === 'servidores_sexo' && <section id="report-servidores-sexo" className="profile-card finance-records report-print-area">
+                  <div className="report-breakdown-heading"><div><p className="eyebrow">SERVIDORES POR SEXO · {reportServersTotal}</p><p className="field-hint">Incluye servidores y entrenantes inscritos en el año {reportCycle?.anio}.</p></div>{reportPreviewButtons('report-servidores-sexo', 'Servidores por sexo')}</div>
+                  <div className="report-summary-scroll">
+                    {reportServersBySex.map((row) => <article className="finance-record-row" key={row.sexo}><strong>{row.sexo}</strong><strong>{row.cantidad}</strong></article>)}
+                    <article className="finance-record-row"><strong>Total de servidores</strong><strong>{reportServersTotal}</strong></article>
+                  </div>
                 </section>}
                 {selectedReport === 'dietas' && <section id="report-dietas" className="profile-card finance-records report-print-area dietary-records"><div className="report-breakdown-heading"><p className="eyebrow">REPORTE PARA COCINA · DIETAS Y RESTRICCIONES · {reportSpecialDietParticipants.length}</p>{reportPreviewButtons('report-dietas', 'Reporte de dietas para cocina')}</div>
                   {reportSpecialDietParticipants.length > 0 && <div className="dietary-grid-header" aria-hidden="true"><span></span><span>Participante</span><span>Dieta</span></div>}
