@@ -2293,6 +2293,15 @@ export default function App() {
     sinDato: totals.sinDato + row.sinDato,
     total: totals.total + row.total,
   }), { hermanas: 0, hermanos: 0, sinDato: 0, total: 0 });
+  const reportYouthByLocality = reportChurches.map((church) => {
+    const members = reportActiveParticipants.filter((person) => person.tipo_participante === 'joven' && person.iglesia_id === church.id);
+    const byBook = reportLevels.map((level) => members.filter((person) => reportEnrollmentByParticipant.get(person.id)?.nivel_id === level.id).length);
+    return { localidad: church.nombre, byBook, total: byBook.reduce((sum, count) => sum + count, 0) };
+  }).filter((row) => row.total > 0);
+  const reportYouthByLocalityTotals = reportYouthByLocality.reduce((totals, row) => ({
+    byBook: totals.byBook.map((count, index) => count + row.byBook[index]),
+    total: totals.total + row.total,
+  }), { byBook: reportLevels.map(() => 0), total: 0 });
   const reportServersBySex = [
     { sexo: 'Hermanas', cantidad: reportActiveParticipants.filter((person) => ['servidor', 'entrenante'].includes(person.tipo_participante) && person.sexo === 'F').length },
     { sexo: 'Hermanos', cantidad: reportActiveParticipants.filter((person) => ['servidor', 'entrenante'].includes(person.tipo_participante) && person.sexo === 'M').length },
@@ -2398,6 +2407,7 @@ export default function App() {
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportSexSummary), 'Por sexo');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportYouthByBook.map((row) => ({ Libro: row.nivel, Hermanas: row.hermanas, Hermanos: row.hermanos, 'Sin dato': row.sinDato, Total: row.total }))), 'Jóvenes por libro y sexo');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportServersBySex), 'Servidores por sexo');
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportYouthByLocality.map((row) => Object.fromEntries([['Localidad', row.localidad], ...reportLevels.map((level, index) => [formatLevelName(level.nombre), row.byBook[index]]), ['Total', row.total]]))), 'Jóvenes por localidad');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportEnrollmentStatusSummary), 'Estado inscripciones');
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportSpecialDietParticipants.map((person) => ({ Participante: person.nombre, Localidad: person.localidad, 'Asiste como': person.tipo, 'Dieta especial': person.indicacion }))), 'Dieta especial');
     }
@@ -3083,7 +3093,8 @@ export default function App() {
                     { id: 'asiste_como', label: 'Asiste como', detail: 'Distribución por tipo de participante' },
                     { id: 'sexo', label: 'Sexo', detail: 'Distribución general de participantes' },
                     { id: 'jovenes_libro_sexo', label: 'Jóvenes por libro y sexo', detail: 'Hermanas y hermanos en cada libro' },
-                    { id: 'servidores_sexo', label: 'Servidores por sexo', detail: 'Hermanas y hermanos servidores' }
+                    { id: 'servidores_sexo', label: 'Servidores por sexo', detail: 'Hermanas y hermanos servidores' },
+                    { id: 'jovenes_libro_localidad', label: 'Jóvenes por libro y localidad', detail: 'Distribución de jóvenes por iglesia y libro' }
                   ] : []),
                   ...(profile?.rol !== 'consulta' ? [{ id: 'finanzas', label: 'Finanzas', detail: 'Cuotas, pagos y saldos' }] : [])
                 ].map((item) => (
@@ -3094,7 +3105,7 @@ export default function App() {
               </div>
             ) : (
               <div className="report-selected-bar">
-                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', jovenes_libro_sexo: 'Jóvenes por libro y sexo', servidores_sexo: 'Servidores por sexo', finanzas: 'Finanzas' })[selectedReport]}</strong>
+                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', jovenes_libro_sexo: 'Jóvenes por libro y sexo', servidores_sexo: 'Servidores por sexo', jovenes_libro_localidad: 'Jóvenes por libro y localidad', finanzas: 'Finanzas' })[selectedReport]}</strong>
                 <div className="report-selected-actions">
                   <button className="text-button" type="button" onClick={() => { setSelectedReport(''); setReportBreakdown({ type: '', id: '' }); }}>← Volver a reportes</button>
                   <button className="primary-button" type="button" onClick={() => openReportPreview('report-selected-print', ({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', jovenes_libro_sexo: 'Jóvenes por libro y sexo', servidores_sexo: 'Servidores por sexo', finanzas: 'Finanzas' })[selectedReport], true)} disabled={reportLoading || !reportCycleId}>Imprimir</button>
@@ -3290,6 +3301,18 @@ export default function App() {
                       <table className="report-data-table"><thead><tr><th>Libro</th><th>Hermanas</th><th>Hermanos</th><th>Sin dato</th><th>Total</th></tr></thead>
                         <tbody>{reportYouthByBook.map((row) => <tr key={row.nivel}><td>{row.nivel}</td><td>{row.hermanas}</td><td>{row.hermanos}</td><td>{row.sinDato}</td><td><strong>{row.total}</strong></td></tr>)}</tbody>
                         <tfoot><tr><th>Total</th><th>{reportYouthByBookTotals.hermanas}</th><th>{reportYouthByBookTotals.hermanos}</th><th>{reportYouthByBookTotals.sinDato}</th><th>{reportYouthByBookTotals.total}</th></tr></tfoot>
+                      </table>
+                    </div>
+                  )}
+                </section>}
+                {selectedReport === 'jovenes_libro_localidad' && <section id="report-jovenes-libro-localidad" className="profile-card finance-records report-print-area">
+                  <div className="report-breakdown-heading"><div><p className="eyebrow">JÓVENES POR LIBRO Y LOCALIDAD · {reportYouthByLocalityTotals.total}</p><p className="field-hint">Año {reportCycle?.anio}. Solo jóvenes inscritos con registro activo.</p></div>{reportPreviewButtons('report-jovenes-libro-localidad', 'Jóvenes por libro y localidad')}</div>
+                  {reportYouthByLocality.length === 0 ? <p className="empty-state">No hay jóvenes inscritos por localidad para este año.</p> : (
+                    <div className="report-table-scroll" tabIndex="0" aria-label="Jóvenes por libro y localidad">
+                      <table className="report-data-table">
+                        <thead><tr><th>Localidad</th>{reportLevels.map((level) => <th key={level.id}>{formatLevelName(level.nombre)}</th>)}<th>Total</th></tr></thead>
+                        <tbody>{reportYouthByLocality.map((row) => <tr key={row.localidad}><td>{row.localidad}</td>{row.byBook.map((count, index) => <td key={reportLevels[index].id}>{count}</td>)}<td><strong>{row.total}</strong></td></tr>)}</tbody>
+                        <tfoot><tr><th>Total</th>{reportYouthByLocalityTotals.byBook.map((count, index) => <th key={reportLevels[index].id}>{count}</th>)}<th>{reportYouthByLocalityTotals.total}</th></tr></tfoot>
                       </table>
                     </div>
                   )}
