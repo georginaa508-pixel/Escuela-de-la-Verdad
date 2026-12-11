@@ -626,12 +626,29 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
 
   async function addCabana(event) {
     event.preventDefault();
-    if (!cycleId || !name.trim() || Number(capacity)<1) return;
+    if (!cycleId || !name.trim() || Number(capacity)<1 || saving) return;
     setSaving(true); setError(''); setNotice('');
-    const result=await supabase.from('cabanas').insert({ciclo_id:cycleId,nombre:name.trim(),sexo,capacidad:Number(capacity),ubicacion:location.trim()||null});
-    if(result.error) setError(result.error.code==='23505'?'Ya existe una cabaña con ese nombre para este sexo y año.':'No se pudo guardar la cabaña.');
-    else {setName('');setLocation('');setNotice('Cabaña agregada.');await loadData();}
-    setSaving(false);
+    try {
+      const result=await supabase
+        .from('cabanas')
+        .insert({ciclo_id:cycleId,nombre:name.trim(),sexo,capacidad:Number(capacity),ubicacion:location.trim()||null})
+        .abortSignal(AbortSignal.timeout(15000));
+      if(result.error) {
+        const timedOut=result.error.name==='AbortError' || result.error.hint?.includes('aborted');
+        setError(result.error.code==='23505'
+          ? 'Ya existe una cabaña con ese nombre para este sexo y año.'
+          : timedOut
+            ? 'La solicitud tardó demasiado y se interrumpió. Actualiza la lista antes de volver a intentar para evitar duplicados.'
+            : 'No se pudo guardar la cabaña. '+(result.error.message||'Verifica la conexión e inténtalo de nuevo.'));
+        return;
+      }
+      setName(''); setLocation(''); setNotice('Cabaña agregada.');
+      void loadData();
+    } catch (err) {
+      setError('Ocurrió un problema al guardar la cabaña. Actualiza la lista antes de volver a intentar para evitar duplicados.');
+    } finally {
+      setSaving(false);
+    }
   }
   async function assignGroup(event) {
     event.preventDefault();
