@@ -3565,24 +3565,24 @@ export default function App() {
                   </div>
                   {profile?.rol === 'coordinacion_general' && (enrollment.estado === 'retirado'
                     ? <button className="text-button" type="button" onClick={() => restoreEnrollment(enrollment)} disabled={savingCancellation}>Restaurar inscripción</button>
-                    : <button className="text-button" type="button" onClick={() => { setCancellationTarget(enrollment); setCancellationReason(''); setEnrollmentError(''); }} disabled={savingCancellation}>Cancelar inscripción</button>)}
+                    : <button className="text-button" type="button" onClick={() => { setCancellationTarget(enrollment); setCancellationReason(''); setEnrollmentError(''); }} disabled={savingCancellation} >Anular inscripción</button>)}
                 </article>
               ))
             )}
             {!enrollmentsLoading && enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId
               && (showCancelledEnrollments ? enrollment.estado === 'retirado' : enrollment.estado !== 'retirado')
               && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es').includes(enrollmentSearch.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es'))).length === 0
-              && <p className="empty-state">{showCancelledEnrollments ? 'No hay inscripciones canceladas que coincidan con la búsqueda.' : 'No hay inscripciones activas que coincidan con la búsqueda.'}</p>}
+              && <p className="empty-state">{showCancelledEnrollments ? 'No hay inscripciones anuladas que coincidan con la búsqueda.' : 'No hay inscripciones activas que coincidan con la búsqueda.'}</p>}
           </div>
           {cancellationTarget && <div className="profile-card enrollment-cancellation-panel" role="dialog" aria-modal="true" aria-labelledby="cancel-enrollment-title">
             <p className="eyebrow">CONFIRMAR RETIRO</p>
-            <h3 id="cancel-enrollment-title">Cancelar inscripción de {cancellationTarget.participante}</h3>
+            <h3 id="cancel-enrollment-title">Anular inscripción de {cancellationTarget.participante}</h3>
             <p className="work-intro">La persona dejará de aparecer en grupos, cabañas y reportes de este ciclo. Su expediente y su inscripción histórica se conservarán.</p>
             <label htmlFor="cancellation-reason">Motivo (opcional)</label>
             <textarea id="cancellation-reason" rows="2" value={cancellationReason} onChange={(event) => setCancellationReason(event.target.value)} placeholder="Ej. Ya no podrá asistir este año." />
             <div className="profile-edit-actions">
               <button className="text-button" type="button" onClick={() => setCancellationTarget(null)} disabled={savingCancellation}>Volver</button>
-              <button className="primary-button" type="button" onClick={() => cancelEnrollment(cancellationTarget)} disabled={savingCancellation}>{savingCancellation ? 'Cancelando…' : 'Confirmar cancelación'}</button>
+              <button className="primary-button" type="button" onClick={() => cancelEnrollment(cancellationTarget)} disabled={savingCancellation}>{savingCancellation ? 'Anulando…' : 'Confirmar anulación'}</button>
             </div>
           </div>}
         </section>
