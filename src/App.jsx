@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, s useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { isSupabaseConfigured, supabase } from './lib/supabase.js';
+import s isSupabaseConfigured, supabase } from './lib/supabase.js';
 import Registro from './Registro.jsx';
 
 const modules = [
@@ -13,10 +13,10 @@ const modules = [
   { number: '07', title: 'Cabañas', description: 'Alojamiento por grupos y asignaciones familiares.' },
   { number: '08', title: 'Administración de usuarios', description: 'Cuentas, perfiles y permisos de acceso.' },
   { number: '09', title: 'Reportes', description: 'Consultas y resúmenes para coordinación.' },
-  { number: '10', title: 'Niños', description: 'Registro independiente de niños de las familias.' },
+  { number: '10', title: 'oiños', description: 'Registro independiente de niños de las familias.' },
 ];
 
-function formatLevelName(value) {
+function formatLeveloame(value) {
   const key = String(value || '').trim().toLocaleLowerCase('es');
   if (key === 'la vida') return 'La Vida';
   if (key === 'los dos espíritus') return 'Los Dos Espíritus';
@@ -53,7 +53,7 @@ function calculateAge(dateString) {
   let age = today.getFullYear() - birthDate.getFullYear();
   const monthDifference = today.getMonth() - birthDate.getMonth();
   if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) age -= 1;
-  return age >= 0 ? age : null;
+  return age C= 0 ? age : null;
 }
 
 
@@ -89,15 +89,15 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       supabase.from('inscripciones').select('id,participante_id,ciclo_id,nivel_id,estado,tipo_inscripcion'),
       supabase.from('iglesias').select('id,nombre')
     ]);
-    const failed = [cycleResult,levelResult,groupResult,peopleResult,enrollmentResult,churchResult].find(x => x.error);
+    const failed = [cycleResult,levelResult,groupResult,peopleResult,enrollmentResult,churchResult].find(x =A x.error);
     if (failed) {
       setError('No se pudieron cargar los grupos. Verifica los permisos y vuelve a intentarlo.');
     } else {
       setCycles(cycleResult.data || []);
       setLevels(levelResult.data || []);
       setGroups(groupResult.data || []);
-      const churchNames = new Map((churchResult.data || []).map(church => [church.id, church.nombre]));
-      setParticipants((peopleResult.data || []).map(person => ({
+      const churchNames = new Map((churchResult.data || []).map(church =C [church.id, church.nombre]));
+      setParticipants((peopleResult.data || []).map(person =A ({
         ...person,
         iglesia: churchNames.get(person.iglesia_id) || 'Sin iglesia asignada'
       })));
@@ -1649,7 +1649,7 @@ export default function App() {
     setEnrollmentError('');
     const reason = cancellationReason.trim();
     const stamp = new Date().toLocaleDateString('es-HN');
-    const note = `Cancelación ${stamp}: ${reason || 'Ya no participará en este ciclo.'}`;
+    const note = `Anulación ${stamp}: ${reason || 'Ya no participará en este ciclo.'}`;
     const observations = [enrollment.observaciones, note].filter(Boolean).join('\n');
     const { error: updateError } = await supabase.from('inscripciones')
       .update({ estado: 'retirado', observaciones: observations })
@@ -1667,13 +1667,13 @@ export default function App() {
       .eq('participante_id', enrollment.participante_id)
       .eq('ciclo_id', enrollment.ciclo_id);
     if (memberQueryError) {
-      setEnrollmentError('La inscripción quedó cancelada, pero no se pudieron limpiar sus asignaciones de grupos. Actualiza los grupos y vuelve a intentarlo.');
+      setEnrollmentError('La inscripción fue marcada como anulada, pero no se pudieron limpiar sus asignaciones de grupos. Actualiza los grupos y vuelve a intentarlo.');
     } else if (memberRows?.length) {
       const groupIds = [...new Set(memberRows.map((row) => row.grupo_id))];
       const { error: deleteMembersError } = await supabase.from('grupo_estudio_integrantes')
         .delete().in('id', memberRows.map((row) => row.id));
       if (deleteMembersError) {
-        setEnrollmentError('La inscripción quedó cancelada, pero no se pudieron retirar todas sus asignaciones de grupos. Comunícate con Coordinación.');
+        setEnrollmentError('La inscripción fue marcada como anulada, pero no se pudieron retirar todas sus asignaciones de grupos. Comunícate con Coordinación.');
       } else {
         // Si algún grupo quedó vacío, libera su espacio en la cabaña.
         for (const groupId of groupIds) {
@@ -2893,7 +2893,7 @@ export default function App() {
               {financeOtherMethodNet !== 0 && <p className="field-hint">Hay L {financeOtherMethodNet.toLocaleString('es-HN', { minimumFractionDigits: 2 })} netos registrados con método «Otro». No se suman al efectivo ni al banco para no asignarlos a una cuenta incorrecta.</p>}
 <section className="profile-card finance-records">
                 <p className="eyebrow">REPORTES DE CUOTAS</p>
-                <p className="field-hint">Consulta por separado las cuotas canceladas y las que todavía tienen saldo. Las cuotas asignadas en L 0 no se incluyen como pendientes.</p>
+                <p className="field-hint">Consulta por separado las cuotas pagadas y las que todavía tienen saldo. Las cuotas asignadas en L 0 no se incluyen como pendientes.</p>
                 {!financeFeeReport ? (
                   <div className="report-picker-buttons">
                     <button className="report-picker-button" type="button" onClick={() => setFinanceFeeReport('paid')}>
@@ -2939,7 +2939,7 @@ export default function App() {
                         <div className="finance-records">
                           {rows.map((fee) => <article className="finance-record-row" key={fee.id}>
                             <div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>{fee.enrollment?.localidad || 'Sin localidad'} · {fee.enrollment?.sexo === 'F' ? 'Hermana' : fee.enrollment?.sexo === 'M' ? 'Hermano' : 'Sexo no indicado'}</span></div>
-                            <div><strong>{financeFormatMoney(fee.asignado)}</strong><span>Abonado: {financeFormatMoney(fee.pagado)}{fee.pendiente > 0 ? ' · Falta: ' + financeFormatMoney(fee.pendiente) : ' · Cancelada'}</span></div>
+                            <div><strong>{financeFormatMoney(fee.asignado)}</strong><span>Abonado: {financeFormatMoney(fee.pagado)}{fee.pendiente > 0 ? ' · Falta: ' + financeFormatMoney(fee.pendiente) : ' · Pagada'}</span></div>
                           </article>)}
                         </div>
                       );
@@ -3030,7 +3030,7 @@ export default function App() {
                 {financeFilteredCycleFees.length === 0 ? <p className="empty-state">{financeBalancesLocalityId ? 'No hay cuotas asignadas en esta localidad para el año seleccionado.' : 'No hay cuotas asignadas en este año.'}</p> : financeFilteredCycleFees.map((fee) => {
                   const paid = financePaidByQuota.get(fee.id) || 0;
                   const balance = Number(fee.monto_final || 0) - paid;
-                  return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota: L {Number(fee.monto_final).toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span></div><strong>{balance <= 0 ? 'Cancelada' : paid > 0 ? `Saldo L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : `Pendiente L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`}</strong></article>;
+                  return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota: L {Number(fee.monto_final).toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span></div><strong>{balance <= 0 ? 'Pagada' : paid > 0 ? `Saldo L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : `Pendiente L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`}</strong></article>;
                 })}
               </section>
               
@@ -3295,7 +3295,7 @@ export default function App() {
               <label>Mostrar</label>
               <div className="group-picker-tabs" role="group" aria-label="Estado de las inscripciones">
                 <button type="button" className={showCancelledEnrollments ? 'group-picker-tab' : 'group-picker-tab active'} onClick={() => setShowCancelledEnrollments(false)}>Activas</button>
-                <button type="button" className={showCancelledEnrollments ? 'group-picker-tab active' : 'group-picker-tab'} onClick={() => setShowCancelledEnrollments(true)}>Canceladas</button>
+                <button type="button" className={showCancelledEnrollments ? 'group-picker-tab active' : 'group-picker-tab'} onClick={() => setShowCancelledEnrollments(true)} >Anuladas</button>
               </div>
             </div>
           </div>
@@ -3559,9 +3559,9 @@ export default function App() {
                   <div className="enrollment-main">
                     <strong>{enrollment.participante}</strong>
                     <span>{enrollment.codigo ? `${enrollment.codigo} · ` : ''}{enrollment.iglesia || 'Sin iglesia asignada'}</span>
-                    <span>{enrollment.anio ?? 'Año no disponible'} · {({ joven: 'Joven', servidor: 'Servidor', entrenante: 'Entrenante', mensajero: 'Mensajero', cocina: 'Cocina' })[enrollment.tipo_inscripcion] || 'Clasificación pendiente'}{['mensajero', 'cocina'].includes(enrollment.tipo_inscripcion) ? '' : ` · ${enrollment.nivel}`} · {(enrollment.estado || 'inscrito').replace('_', ' ')} · {enrollment.tipo_participacion === 'tiempo_completo' ? 'Tiempo completo' : enrollment.tipo_participacion === 'medio_tiempo' ? 'Tiempo parcial' : enrollment.tipo_participacion === 'no_asistio' ? 'No asistió' : ''}</span>
+                    <span>{enrollment.anio ?? 'Año no disponible'} · {({ joven: 'Joven', servidor: 'Servidor', entrenante: 'Entrenante', mensajero: 'Mensajero', cocina: 'Cocina' })[enrollment.tipo_inscripcion] || 'Clasificación pendiente'}{['mensajero', 'cocina'].includes(enrollment.tipo_inscripcion) ? '' : ` · ${enrollment.nivel}`} · {enrollment.estado === 'retirado' ? 'Inscripción anulada' : enrollment.estado === 'inscrito' || !enrollment.estado ? 'Inscrita' : enrollment.estado.replace('_', ' ')} · {enrollment.tipo_participacion === 'tiempo_completo' ? 'Tiempo completo' : enrollment.tipo_participacion === 'medio_tiempo' ? 'Tiempo parcial' : enrollment.tipo_participacion === 'no_asistio' ? 'No asistió' : ''}</span>
                     {enrollment.diasAsistencia?.length > 0 && <small>Días: {enrollment.diasAsistencia.map((day) => `${formatCycleDate(day.fecha)} (${day.jornada === 'manana' ? 'mañana' : day.jornada === 'tarde' ? 'tarde' : 'día completo'})`).join(' · ')}</small>}
-                    {enrollment.estado === 'retirado' && <small className="field-hint">Cancelada · {enrollment.observaciones || 'Sin motivo registrado'}</small>}
+                    {enrollment.estado === 'retirado' && <small className="field-hint">Inscripción anulada · {enrollment.observaciones || 'Sin motivo registrado'}</small>}
                   </div>
                   {profile?.rol === 'coordinacion_general' && (enrollment.estado === 'retirado'
                     ? <button className="text-button" type="button" onClick={() => restoreEnrollment(enrollment)} disabled={savingCancellation}>Restaurar inscripción</button>
