@@ -1502,16 +1502,16 @@ html {
   margin-bottom: 22px;
 }
 .module-grid {
-  gap: 10px;
+  gap: 8px;
 }
 .module-card {
-  min-height: 150px;
-  padding: 18px;
+  min-height: 140px;
+  padding: 16px;
 }
 .module-card h3,
 .module-card-button h3 {
-  margin-top: 16px;
-  margin-bottom: 6px;
+  margin-top: 13px;
+  margin-bottom: 5px;
 }
 .report-picker {
   margin-top: 14px;
