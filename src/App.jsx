@@ -2891,6 +2891,62 @@ export default function App() {
                 <article className="finance-summary-card"><span>Total disponible</span><strong>L {financeAvailableBalance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</strong></article>
               </div>
               {financeOtherMethodNet !== 0 && <p className="field-hint">Hay L {financeOtherMethodNet.toLocaleString('es-HN', { minimumFractionDigits: 2 })} netos registrados con método «Otro». No se suman al efectivo ni al banco para no asignarlos a una cuenta incorrecta.</p>}
+<section className="profile-card finance-records">
+                <p className="eyebrow">REPORTES DE CUOTAS</p>
+                <p className="field-hint">Consulta por separado las cuotas canceladas y las que todavía tienen saldo. Las cuotas asignadas en L 0 no se incluyen como pendientes.</p>
+                {!financeFeeReport ? (
+                  <div className="report-picker-buttons">
+                    <button className="report-picker-button" type="button" onClick={() => setFinanceFeeReport('paid')}>
+                      <strong>Cuotas pagadas</strong><span>Participantes que ya cancelaron su cuota.</span>
+                    </button>
+                    <button className="report-picker-button" type="button" onClick={() => setFinanceFeeReport('pending')}>
+                      <strong>Cuotas pendientes</strong><span>Cuotas sin pagar o con abonos parciales y saldo restante.</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div id="finance-fee-report">
+                    <div className="report-selected-bar">
+                      <strong>{financeFeeReport === 'paid' ? 'Cuotas pagadas' : 'Cuotas pendientes'}</strong>
+                      <div className="report-selected-actions">
+                        <button className="text-button" type="button" onClick={() => setFinanceFeeReport('')}>← Volver a reportes</button>
+                        <button className="primary-button" type="button" onClick={() => printFinanceFeeReport(financeFeeReport)}>Imprimir</button>
+                      </div>
+                    </div>
+                    <div className="participant-fields">
+                      <div className="participant-field">
+                        <label htmlFor="finance-report-locality">Iglesia / localidad</label>
+                        <select id="finance-report-locality" value={financeReportLocalityId} onChange={(event) => setFinanceReportLocalityId(event.target.value)}>
+                          <option value="">Todas las localidades</option>
+                          {financeLocalities.map((locality) => <option key={locality.id} value={locality.id}>{locality.nombre}</option>)}
+                        </select>
+                      </div>
+                      <div className="participant-field">
+                        <label htmlFor="finance-report-sex">Sexo</label>
+                        <select id="finance-report-sex" value={financeReportSex} onChange={(event) => setFinanceReportSex(event.target.value)}>
+                          <option value="">Hermanas y hermanos</option><option value="F">Hermanas</option><option value="M">Hermanos</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="finance-summary-grid">
+                      <article className="finance-summary-card"><span>Personas</span><strong>{(financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows).length}</strong></article>
+                      <article className="finance-summary-card"><span>Cuotas asignadas</span><strong>{financeFormatMoney((financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows).reduce((sum, row) => sum + row.asignado, 0))}</strong></article>
+                      <article className="finance-summary-card"><span>Abonado</span><strong>{financeFormatMoney((financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows).reduce((sum, row) => sum + row.pagado, 0))}</strong></article>
+                      {financeFeeReport === 'pending' && <article className="finance-summary-card"><span>Por cobrar</span><strong>{financeFormatMoney(financePendingReportRows.reduce((sum, row) => sum + row.pendiente, 0))}</strong></article>}
+                    </div>
+                    {(() => {
+                      const rows = financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows;
+                      return rows.length === 0 ? <p className="empty-state">No hay cuotas {financeFeeReport === 'paid' ? 'pagadas' : 'pendientes'} para los filtros seleccionados.</p> : (
+                        <div className="finance-records">
+                          {rows.map((fee) => <article className="finance-record-row" key={fee.id}>
+                            <div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>{fee.enrollment?.localidad || 'Sin localidad'} · {fee.enrollment?.sexo === 'F' ? 'Hermana' : fee.enrollment?.sexo === 'M' ? 'Hermano' : 'Sexo no indicado'}</span></div>
+                            <div><strong>{financeFormatMoney(fee.asignado)}</strong><span>Abonado: {financeFormatMoney(fee.pagado)}{fee.pendiente > 0 ? ' · Falta: ' + financeFormatMoney(fee.pendiente) : ' · Cancelada'}</span></div>
+                          </article>)}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+              </section>
               <div className="finance-columns">
                 <section className="profile-card">
                   <p className="eyebrow">REGISTRAR MOVIMIENTO</p>
@@ -2977,62 +3033,7 @@ export default function App() {
                   return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota: L {Number(fee.monto_final).toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span></div><strong>{balance <= 0 ? 'Cancelada' : paid > 0 ? `Saldo L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : `Pendiente L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`}</strong></article>;
                 })}
               </section>
-              <section className="profile-card finance-records">
-                <p className="eyebrow">REPORTES DE CUOTAS</p>
-                <p className="field-hint">Consulta por separado las cuotas canceladas y las que todavía tienen saldo. Las cuotas asignadas en L 0 no se incluyen como pendientes.</p>
-                {!financeFeeReport ? (
-                  <div className="report-picker-buttons">
-                    <button className="report-picker-button" type="button" onClick={() => setFinanceFeeReport('paid')}>
-                      <strong>Cuotas pagadas</strong><span>Participantes que ya cancelaron su cuota.</span>
-                    </button>
-                    <button className="report-picker-button" type="button" onClick={() => setFinanceFeeReport('pending')}>
-                      <strong>Cuotas pendientes</strong><span>Cuotas sin pagar o con abonos parciales y saldo restante.</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div id="finance-fee-report">
-                    <div className="report-selected-bar">
-                      <strong>{financeFeeReport === 'paid' ? 'Cuotas pagadas' : 'Cuotas pendientes'}</strong>
-                      <div className="report-selected-actions">
-                        <button className="text-button" type="button" onClick={() => setFinanceFeeReport('')}>← Volver a reportes</button>
-                        <button className="primary-button" type="button" onClick={() => printFinanceFeeReport(financeFeeReport)}>Imprimir</button>
-                      </div>
-                    </div>
-                    <div className="participant-fields">
-                      <div className="participant-field">
-                        <label htmlFor="finance-report-locality">Iglesia / localidad</label>
-                        <select id="finance-report-locality" value={financeReportLocalityId} onChange={(event) => setFinanceReportLocalityId(event.target.value)}>
-                          <option value="">Todas las localidades</option>
-                          {financeLocalities.map((locality) => <option key={locality.id} value={locality.id}>{locality.nombre}</option>)}
-                        </select>
-                      </div>
-                      <div className="participant-field">
-                        <label htmlFor="finance-report-sex">Sexo</label>
-                        <select id="finance-report-sex" value={financeReportSex} onChange={(event) => setFinanceReportSex(event.target.value)}>
-                          <option value="">Hermanas y hermanos</option><option value="F">Hermanas</option><option value="M">Hermanos</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="finance-summary-grid">
-                      <article className="finance-summary-card"><span>Personas</span><strong>{(financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows).length}</strong></article>
-                      <article className="finance-summary-card"><span>Cuotas asignadas</span><strong>{financeFormatMoney((financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows).reduce((sum, row) => sum + row.asignado, 0))}</strong></article>
-                      <article className="finance-summary-card"><span>Abonado</span><strong>{financeFormatMoney((financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows).reduce((sum, row) => sum + row.pagado, 0))}</strong></article>
-                      {financeFeeReport === 'pending' && <article className="finance-summary-card"><span>Por cobrar</span><strong>{financeFormatMoney(financePendingReportRows.reduce((sum, row) => sum + row.pendiente, 0))}</strong></article>}
-                    </div>
-                    {(() => {
-                      const rows = financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows;
-                      return rows.length === 0 ? <p className="empty-state">No hay cuotas {financeFeeReport === 'paid' ? 'pagadas' : 'pendientes'} para los filtros seleccionados.</p> : (
-                        <div className="finance-records">
-                          {rows.map((fee) => <article className="finance-record-row" key={fee.id}>
-                            <div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>{fee.enrollment?.localidad || 'Sin localidad'} · {fee.enrollment?.sexo === 'F' ? 'Hermana' : fee.enrollment?.sexo === 'M' ? 'Hermano' : 'Sexo no indicado'}</span></div>
-                            <div><strong>{financeFormatMoney(fee.asignado)}</strong><span>Abonado: {financeFormatMoney(fee.pagado)}{fee.pendiente > 0 ? ' · Falta: ' + financeFormatMoney(fee.pendiente) : ' · Cancelada'}</span></div>
-                          </article>)}
-                        </div>
-                      );
-                    })()}
-                  </div>
-                )}
-              </section>
+              
             </>
            )}
         </section>
