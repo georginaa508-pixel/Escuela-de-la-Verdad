@@ -1352,6 +1352,9 @@ export default function App() {
   const [financeLocalities, setFinanceLocalities] = useState([]);
   const [financeLocalityId, setFinanceLocalityId] = useState('');
   const [financeBalancesLocalityId, setFinanceBalancesLocalityId] = useState('');
+  const [financeFeeReport, setFinanceFeeReport] = useState('');
+  const [financeReportLocalityId, setFinanceReportLocalityId] = useState('');
+  const [financeReportSex, setFinanceReportSex] = useState('');
   const [financeMovementType, setFinanceMovementType] = useState('cuota');
   const [financeConcept, setFinanceConcept] = useState('');
   const [financeAmount, setFinanceAmount] = useState('');
@@ -2108,7 +2111,7 @@ export default function App() {
       supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago, metodo, referencia').order('fecha_pago', { ascending: false }),
       supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha, metodo, referencia, observaciones').order('fecha', { ascending: false }),
       supabase.from('inscripciones').select('id, participante_id, ciclo_id, tipo_inscripcion, nivel_id'),
-      supabase.from('participantes').select('id, nombre_completo, iglesia_id'),
+      supabase.from('participantes').select('id, nombre_completo, iglesia_id, sexo'),
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
     ]);
 
@@ -2132,11 +2135,12 @@ export default function App() {
     }
 
     const localityMap = new Map((localityRows || []).map((item) => [item.id, item.nombre]));
-    const participantMap = new Map((participantRows || []).map((p) => [p.id, { nombre: p.nombre_completo, iglesia_id: p.iglesia_id, localidad: localityMap.get(p.iglesia_id) || 'Sin localidad' }]));
+    const participantMap = new Map((participantRows || []).map((p) => [p.id, { nombre: p.nombre_completo, iglesia_id: p.iglesia_id, sexo: p.sexo || '', localidad: localityMap.get(p.iglesia_id) || 'Sin localidad' }]));
     const enrollmentMap = new Map((enrollmentRows || []).map((item) => [item.id, {
       ...item, participante: participantMap.get(item.participante_id)?.nombre || 'Participante',
       iglesia_id: participantMap.get(item.participante_id)?.iglesia_id || '',
       localidad: participantMap.get(item.participante_id)?.localidad || 'Sin localidad',
+      sexo: participantMap.get(item.participante_id)?.sexo || '',
     }]));
     setFinanceEnrollments([...enrollmentMap.values()]);
     setFinanceFeeConfigs(feeConfigRows || []);
@@ -2516,6 +2520,37 @@ export default function App() {
   const financeTotalFees = financeCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0), 0);
   const financeTotalPaid = financeCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0), 0);
   const financeBalance = Math.max(0, financeTotalFees - financeTotalPaid);
+  const financeReportRows = financeCycleFees
+    .map((fee) => {
+      const pagado = financePaidByQuota.get(fee.id) || 0;
+      const asignado = Number(fee.monto_final || 0);
+      return { ...fee, asignado, pagado, pendiente: Math.max(0, asignado - pagado) };
+    })
+    .filter((fee) => fee.asignado > 0)
+    .filter((fee) => !financeReportLocalityId || fee.enrollment?.iglesia_id === financeReportLocalityId)
+    .filter((fee) => !financeReportSex || fee.enrollment?.sexo === financeReportSex);
+  const financePaidReportRows = financeReportRows.filter((fee) => fee.pendiente <= 0);
+  const financePendingReportRows = financeReportRows.filter((fee) => fee.pendiente > 0);
+  const financeFormatMoney = (value) => 'L ' + Number(value || 0).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function printFinanceFeeReport(kind) {
+    const rows = kind === 'paid' ? financePaidReportRows : financePendingReportRows;
+    const title = kind === 'paid' ? 'Reporte de cuotas pagadas' : 'Reporte de cuotas pendientes';
+    const totalAssigned = rows.reduce((sum, row) => sum + row.asignado, 0);
+    const totalPaid = rows.reduce((sum, row) => sum + row.pagado, 0);
+    const totalPending = rows.reduce((sum, row) => sum + row.pendiente, 0);
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const bodyRows = rows.map((row) => {
+      const person = escapeHtml(row.enrollment?.participante || 'Participante');
+      const locality = escapeHtml(row.enrollment?.localidad || 'Sin localidad');
+      const sex = row.enrollment?.sexo === 'F' ? 'Hermana' : row.enrollment?.sexo === 'M' ? 'Hermano' : '—';
+      return '<tr><td>' + person + '</td><td>' + locality + '</td><td>' + sex + '</td><td>' + financeFormatMoney(row.asignado) + '</td><td>' + financeFormatMoney(row.pagado) + '</td><td>' + financeFormatMoney(row.pendiente) + '</td></tr>';
+    }).join('');
+    const popup = window.open('', '_blank');
+    if (!popup) return;
+    popup.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + title + '</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#222}h1{font-size:22px}p{margin:6px 0 18px;color:#555}.totals{display:flex;gap:24px;flex-wrap:wrap;margin:18px 0}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px 7px;border-bottom:1px solid #ddd;text-align:left}th{background:#f2f4f3}.actions{margin-bottom:18px}@media print{.actions{display:none}body{padding:0}}</style></head><body><div class="actions"><button onclick="window.print()">Imprimir / Guardar PDF</button></div><h1>' + title + '</h1><p>Año ' + escapeHtml(financeCycles.find((cycle) => cycle.id === financeCycleId)?.anio || '') + '</p><div class="totals"><span>Personas: <b>' + rows.length + '</b></span><span>Cuotas asignadas: <b>' + financeFormatMoney(totalAssigned) + '</b></span><span>Abonado: <b>' + financeFormatMoney(totalPaid) + '</b></span><span>Saldo pendiente: <b>' + financeFormatMoney(totalPending) + '</b></span></div><table><thead><tr><th>Participante</th><th>Iglesia</th><th>Sexo</th><th>Cuota</th><th>Abonado</th><th>Saldo</th></tr></thead><tbody>' + (bodyRows || '<tr><td colspan="6">No hay registros para mostrar.</td></tr>') + '</tbody></table></body></html>');
+    popup.document.close();
+    popup.focus();
+  }
   const financeIncome = financeCycleMovements.filter((item) => item.tipo !== 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
   const financeExpenses = financeCycleMovements.filter((item) => item.tipo === 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
   // Caja y banco se calculan con los registros reales del año seleccionado.
@@ -2941,6 +2976,62 @@ export default function App() {
                   const balance = Number(fee.monto_final || 0) - paid;
                   return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota: L {Number(fee.monto_final).toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span></div><strong>{balance <= 0 ? 'Cancelada' : paid > 0 ? `Saldo L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : `Pendiente L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`}</strong></article>;
                 })}
+              </section>
+              <section className="profile-card finance-records">
+                <p className="eyebrow">REPORTES DE CUOTAS</p>
+                <p className="field-hint">Consulta por separado las cuotas canceladas y las que todavía tienen saldo. Las cuotas asignadas en L 0 no se incluyen como pendientes.</p>
+                {!financeFeeReport ? (
+                  <div className="report-picker-buttons">
+                    <button className="report-picker-button" type="button" onClick={() => setFinanceFeeReport('paid')}>
+                      <strong>Cuotas pagadas</strong><span>Participantes que ya cancelaron su cuota.</span>
+                    </button>
+                    <button className="report-picker-button" type="button" onClick={() => setFinanceFeeReport('pending')}>
+                      <strong>Cuotas pendientes</strong><span>Cuotas sin pagar o con abonos parciales y saldo restante.</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div id="finance-fee-report">
+                    <div className="report-selected-bar">
+                      <strong>{financeFeeReport === 'paid' ? 'Cuotas pagadas' : 'Cuotas pendientes'}</strong>
+                      <div className="report-selected-actions">
+                        <button className="text-button" type="button" onClick={() => setFinanceFeeReport('')}>← Volver a reportes</button>
+                        <button className="primary-button" type="button" onClick={() => printFinanceFeeReport(financeFeeReport)}>Imprimir</button>
+                      </div>
+                    </div>
+                    <div className="participant-fields">
+                      <div className="participant-field">
+                        <label htmlFor="finance-report-locality">Iglesia / localidad</label>
+                        <select id="finance-report-locality" value={financeReportLocalityId} onChange={(event) => setFinanceReportLocalityId(event.target.value)}>
+                          <option value="">Todas las localidades</option>
+                          {financeLocalities.map((locality) => <option key={locality.id} value={locality.id}>{locality.nombre}</option>)}
+                        </select>
+                      </div>
+                      <div className="participant-field">
+                        <label htmlFor="finance-report-sex">Sexo</label>
+                        <select id="finance-report-sex" value={financeReportSex} onChange={(event) => setFinanceReportSex(event.target.value)}>
+                          <option value="">Hermanas y hermanos</option><option value="F">Hermanas</option><option value="M">Hermanos</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="finance-summary-grid">
+                      <article className="finance-summary-card"><span>Personas</span><strong>{(financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows).length}</strong></article>
+                      <article className="finance-summary-card"><span>Cuotas asignadas</span><strong>{financeFormatMoney((financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows).reduce((sum, row) => sum + row.asignado, 0))}</strong></article>
+                      <article className="finance-summary-card"><span>Abonado</span><strong>{financeFormatMoney((financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows).reduce((sum, row) => sum + row.pagado, 0))}</strong></article>
+                      {financeFeeReport === 'pending' && <article className="finance-summary-card"><span>Por cobrar</span><strong>{financeFormatMoney(financePendingReportRows.reduce((sum, row) => sum + row.pendiente, 0))}</strong></article>}
+                    </div>
+                    {(() => {
+                      const rows = financeFeeReport === 'paid' ? financePaidReportRows : financePendingReportRows;
+                      return rows.length === 0 ? <p className="empty-state">No hay cuotas {financeFeeReport === 'paid' ? 'pagadas' : 'pendientes'} para los filtros seleccionados.</p> : (
+                        <div className="finance-records">
+                          {rows.map((fee) => <article className="finance-record-row" key={fee.id}>
+                            <div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>{fee.enrollment?.localidad || 'Sin localidad'} · {fee.enrollment?.sexo === 'F' ? 'Hermana' : fee.enrollment?.sexo === 'M' ? 'Hermano' : 'Sexo no indicado'}</span></div>
+                            <div><strong>{financeFormatMoney(fee.asignado)}</strong><span>Abonado: {financeFormatMoney(fee.pagado)}{fee.pendiente > 0 ? ' · Falta: ' + financeFormatMoney(fee.pendiente) : ' · Cancelada'}</span></div>
+                          </article>)}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
               </section>
             </>
            )}
