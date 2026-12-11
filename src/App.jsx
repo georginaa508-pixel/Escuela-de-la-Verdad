@@ -3555,7 +3555,7 @@ export default function App() {
             ) : (
               enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId
                 && (showCancelledEnrollments ? enrollment.estado === 'retirado' : enrollment.estado !== 'retirado')
-                && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es').includes(enrollmentSearch.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es')))
+                && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(enrollmentSearch.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
                 .map((enrollment) => (
                 <article className="enrollment-row" key={enrollment.id}>
                   <div className="enrollment-main">
@@ -3573,7 +3573,7 @@ export default function App() {
             )}
             {!enrollmentsLoading && enrollments.filter((enrollment) => enrollment.ciclo_id === enrollmentCycleId
               && (showCancelledEnrollments ? enrollment.estado === 'retirado' : enrollment.estado !== 'retirado')
-              && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es').includes(enrollmentSearch.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('es'))).length === 0
+              && [enrollment.participante, enrollment.codigo, enrollment.iglesia].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(enrollmentSearch.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())).length === 0
               && <p className="empty-state">{showCancelledEnrollments ? 'No hay inscripciones anuladas que coincidan con la búsqueda.' : 'No hay inscripciones activas que coincidan con la búsqueda.'}</p>}
           </div>
           {cancellationTarget && <div className="profile-card enrollment-cancellation-panel" role="dialog" aria-modal="true" aria-labelledby="cancel-enrollment-title">
