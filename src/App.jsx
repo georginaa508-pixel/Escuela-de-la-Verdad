@@ -2939,7 +2939,7 @@ export default function App() {
                         <div className="finance-records">
                           {rows.map((fee) => <article className="finance-record-row" key={fee.id}>
                             <div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>{fee.enrollment?.localidad || 'Sin localidad'} · {fee.enrollment?.sexo === 'F' ? 'Hermana' : fee.enrollment?.sexo === 'M' ? 'Hermano' : 'Sexo no indicado'}</span></div>
-                            <div><strong>{financeFormatMoney(fee.asignado)}</strong><span>Abonado: {financeFormatMoney(fee.pagado)}{fee.pendiente > 0 ? ' · Falta: ' + financeFormatMoney(fee.pendiente) : ' · Pagada'}</span></div>
+                            <div><strong>{financeFormatMoney(fee.asignado)}</strong><span>Abonado: {financeFormatMoney(fee.pagado)}{fee.pendiente > 0 ? (fee.pagado > 0 ? ' · Abonada · Falta: ' : ' · Pendiente de pago · Falta: ') + financeFormatMoney(fee.pendiente) : ' · Cuota pagada'}</span></div>
                           </article>)}
                         </div>
                       );
@@ -3030,7 +3030,9 @@ export default function App() {
                 {financeFilteredCycleFees.length === 0 ? <p className="empty-state">{financeBalancesLocalityId ? 'No hay cuotas asignadas en esta localidad para el año seleccionado.' : 'No hay cuotas asignadas en este año.'}</p> : financeFilteredCycleFees.map((fee) => {
                   const paid = financePaidByQuota.get(fee.id) || 0;
                   const balance = Number(fee.monto_final || 0) - paid;
-                  return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota: L {Number(fee.monto_final).toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span></div><strong>{balance <= 0 ? 'Pagada' : paid > 0 ? `Saldo L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : `Pendiente L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`}</strong></article>;
+                  const assigned = Number(fee.monto_final || 0);
+                  const status = assigned <= 0 ? 'Sin cuota asignada' : balance <= 0 ? 'Cuota pagada' : paid > 0 ? `Abonada · Saldo L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : `Pendiente de pago · L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`;
+                  return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota: L {assigned.toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span></div><strong>{status}</strong></article>;
                 })}
               </section>
               
