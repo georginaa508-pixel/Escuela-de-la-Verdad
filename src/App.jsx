@@ -1,6 +1,6 @@
-import React, s useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
-import s isSupabaseConfigured, supabase } from './lib/supabase.js';
+import { isSupabaseConfigured, supabase } from './lib/supabase.js';
 import Registro from './Registro.jsx';
 
 const modules = [
