@@ -91,15 +91,15 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
       supabase.from('inscripciones').select('id,participante_id,ciclo_id,nivel_id,estado,tipo_inscripcion'),
       supabase.from('iglesias').select('id,nombre')
     ]);
-    const failed = [cycleResult,levelResult,groupResult,peopleResult,enrollmentResult,churchResult].find(x =A x.error);
+    const failed = [cycleResult,levelResult,groupResult,peopleResult,enrollmentResult,churchResult].find(x => x.error);
     if (failed) {
       setError('No se pudieron cargar los grupos. Verifica los permisos y vuelve a intentarlo.');
     } else {
       setCycles(cycleResult.data || []);
       setLevels(levelResult.data || []);
       setGroups(groupResult.data || []);
-      const churchNames = new Map((churchResult.data || []).map(church =C [church.id, church.nombre]));
-      setParticipants((peopleResult.data || []).map(person =A ({
+      const churchNames = new Map((churchResult.data || []).map(church => [church.id, church.nombre]));
+      setParticipants((peopleResult.data || []).map(person => ({
         ...person,
         iglesia: churchNames.get(person.iglesia_id) || 'Sin iglesia asignada'
       })));
