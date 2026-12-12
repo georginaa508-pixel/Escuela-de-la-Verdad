@@ -76,6 +76,8 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [restoreScrollY, setRestoreScrollY] = useState(null);
+  const [groupSearch, setGroupSearch] = useState('');
+  const [appliedGroupSearch, setAppliedGroupSearch] = useState('');
 
 
   async function loadData() {
@@ -122,6 +124,19 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   const cycleGroups = groups.filter(x => x.ciclo_id === cycleId);
   const orderedGroups = [...cycleGroups].sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
   const groupsByLevel = levels.map(level => ({ ...level, groups: orderedGroups.filter(group => group.nivel_id === level.id) })).filter(level => level.groups.length);
+  const normalizedGroupSearch = appliedGroupSearch.trim().toLocaleLowerCase('es');
+  const filteredGroupsByLevel = groupsByLevel.map(levelGroup => ({
+    ...levelGroup,
+    groups: levelGroup.groups.filter(group => {
+      if (!normalizedGroupSearch) return true;
+      const searchable = [
+        group.nombre, group.numero, group.nivel_numero, group.nivel_nombre,
+        group.sexo === 'F' ? 'hermanas' : 'hermanos',
+        ...(group.grupo_estudio_integrantes || []).map(member => member.nombre_integrante)
+      ].join(' ').toLocaleLowerCase('es');
+      return searchable.includes(normalizedGroupSearch);
+    })
+  })).filter(levelGroup => levelGroup.groups.length);
   const candidatesFor = group => {
     // Una persona asignada a cualquier grupo del año deja de estar disponible
     // en todos los demás niveles y grupos.
@@ -467,6 +482,11 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
           <select id="study-group-cycle" value={cycleId} onChange={e=>{setCycleId(e.target.value);onGlobalCycleChange?.(e.target.value);}}>
             {cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}
           </select>
+          <div className="group-main-search">
+            <div className="group-picker-search"><span aria-hidden="true">⌕</span><input aria-label="Buscar en los grupos" placeholder="Nombre, grupo o nivel…" value={groupSearch} onChange={e=>setGroupSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')setAppliedGroupSearch(groupSearch);}} /></div>
+            <button className="primary-button" type="button" onClick={()=>setAppliedGroupSearch(groupSearch)}>Buscar</button>
+            {appliedGroupSearch && <button className="text-button" type="button" onClick={()=>{setGroupSearch('');setAppliedGroupSearch('');}}>Limpiar</button>}
+          </div>
           <button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button>
           <button className="primary-button" type="button" onClick={() => printGroups(false)} disabled={!cycleGroups.length}>Vista previa</button>
           <button className="primary-button" type="button" onClick={() => printGroups(true)} disabled={!cycleGroups.length}>Exportar PDF</button>
@@ -475,7 +495,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
         {selectedCycle?.anio === 2026 && <p className="group-guidance">Se prepararon grupos femeninos y masculinos para los seis niveles. La distribución de referencia es de 4 jóvenes y 2 servidores por grupo; no es un límite obligatorio. Los entrenantes cuentan como servidores.</p>}
         {(() => { const annualBookMembers = Array.from(new Map(cycleGroups.flatMap(g => (g.grupo_estudio_integrantes || []).filter(m => m.participante_id)).map(m => [m.participante_id, m])).values()); const needsBookCount = annualBookMembers.filter(m => m.tipo_integrante === 'joven').length; const noBookCount = annualBookMembers.filter(m => m.tipo_integrante !== 'joven').length; return <div className="group-guidance"><strong>Control de libros del año:</strong> {needsBookCount} necesitan libro · {noBookCount} no necesitan libro.</div>; })()}
         <div className="study-group-level-list">
-          {groupsByLevel.map(levelGroup => <section className="study-level-row" key={levelGroup.id}>
+          {filteredGroupsByLevel.map(levelGroup => <section className="study-level-row" key={levelGroup.id}>
             <h3 className="study-level-row-title">Nivel {levelGroup.numero} · {levelGroup.nombre}</h3>
             <div className="study-group-grid">
           {levelGroup.groups.map(group=>{
@@ -534,6 +554,7 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
             </div>
           </section>)}
           {!orderedGroups.length && <div className="empty-state">No hay grupos registrados para este año.</div>}
+          {!!orderedGroups.length && !!appliedGroupSearch && !filteredGroupsByLevel.length && <div className="empty-state">No se encontraron grupos ni integrantes con “{appliedGroupSearch}”.</div>}
         </div>
         {canEdit && selectedCycle?.estado !== 'cerrado' && <div className="group-create-panel">
           <div><strong>Agregar otro grupo</strong><span>Úsalo cuando un nivel necesite más de un grupo del mismo sexo.</span></div>
