@@ -53,7 +53,7 @@ function calculateAge(dateString) {
   let age = today.getFullYear() - birthDate.getFullYear();
   const monthDifference = today.getMonth() - birthDate.getMonth();
   if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) age -= 1;
-  return age C= 0 ? age : null;
+  return age >= 0 ? age : null;
 }
 
 
