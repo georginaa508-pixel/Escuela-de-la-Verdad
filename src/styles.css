@@ -321,8 +321,8 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
   top: 18px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 18px 12px;
+  gap: 6px;
+  padding: 16px 11px;
   margin-top: 34px;
   border: 1px solid #e0e6de;
   border-radius: 13px;
@@ -332,10 +332,10 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 .sidebar-link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
-  min-height: 42px;
-  padding: 0 10px;
+  min-height: 39px;
+  padding: 0 9px;
   border: 0;
   border-radius: 8px;
   background: transparent;
