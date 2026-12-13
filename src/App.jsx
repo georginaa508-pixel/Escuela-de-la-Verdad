@@ -1288,6 +1288,7 @@ export default function App() {
   const [financeSaving, setFinanceSaving] = useState(false);
   const [financePaymentQuota, setFinancePaymentQuota] = useState('');
   const [financePaymentAmount, setFinancePaymentAmount] = useState('');
+  const [financePaymentMora, setFinancePaymentMora] = useState('0');
   const [financePaymentDate, setFinancePaymentDate] = useState(new Date().toISOString().slice(0, 10));
   const [financePaymentMethod, setFinancePaymentMethod] = useState('efectivo');
   const [financePaymentReference, setFinancePaymentReference] = useState('');
@@ -2031,7 +2032,7 @@ export default function App() {
       supabase.from('ciclos_escolares').select('id, anio, estado').order('anio', { ascending: false }),
       supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_base, monto_final'),
       supabase.from('configuracion_cuotas').select('ciclo_id, monto_general'),
-      supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago, metodo, referencia').order('fecha_pago', { ascending: false }),
+      supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, mora, fecha_pago, metodo, referencia').order('fecha_pago', { ascending: false }),
       supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha, metodo, referencia, observaciones').order('fecha', { ascending: false }),
       supabase.from('inscripciones').select('id, participante_id, ciclo_id, tipo_inscripcion, nivel_id'),
       supabase.from('participantes').select('id, nombre_completo, iglesia_id, sexo'),
@@ -2104,7 +2105,7 @@ export default function App() {
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('niveles').select('id, numero, nombre, activo').order('numero', { ascending: true }) : Promise.resolve({ data: [], error: null }),
       supabase.from('inscripciones').select('id, participante_id, ciclo_id, nivel_id, tipo_inscripcion, tipo_participacion, estado').neq('estado', 'retirado'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_final'),
-      profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago'),
+      profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, mora, fecha_pago'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha'),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero') : Promise.resolve({ data: [], error: null }),
     ]);
@@ -2262,7 +2263,7 @@ export default function App() {
   const reportCycleFeeIds = new Set(reportCycleFees.map((fee) => fee.id));
   const reportCyclePayments = reportPayments.filter((payment) => reportCycleFeeIds.has(payment.cuota_inscripcion_id));
   const reportTotalFees = reportCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0), 0);
-  const reportTotalPaid = reportCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0), 0);
+  const reportTotalPaid = reportCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0) + Number(payment.mora || 0), 0);
   const reportOtherIncome = reportMovements.filter((item) => item.ciclo_id === reportCycleId && item.tipo !== 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
   const reportExpenses = reportMovements.filter((item) => item.ciclo_id === reportCycleId && item.tipo === 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
   const reportIncome = reportTotalPaid + reportOtherIncome;
@@ -2463,12 +2464,14 @@ export default function App() {
   async function handleFinancePayment(event) {
     event.preventDefault();
     const amount = Number(financePaymentAmount);
-    if (!financePaymentQuota || !Number.isFinite(amount) || amount <= 0) return;
+    const mora = Number(financePaymentMora || 0);
+    if (!financePaymentQuota || !Number.isFinite(amount) || amount <= 0 || !Number.isFinite(mora) || mora < 0) return;
     setFinanceSaving(true);
     setFinanceError('');
     const { error: saveError } = await supabase.from('pagos_cuotas').insert({
       cuota_inscripcion_id: financePaymentQuota,
       monto: amount,
+      mora,
       fecha_pago: financePaymentDate,
       metodo: financePaymentMethod,
       referencia: financePaymentReference.trim() || null,
@@ -2478,6 +2481,7 @@ export default function App() {
     } else {
       setFinancePaymentQuota('');
       setFinancePaymentAmount('');
+      setFinancePaymentMora('0');
       setFinancePaymentDate('');
       setFinancePaymentReference('');
       await loadFinanceData();
@@ -2491,12 +2495,12 @@ export default function App() {
   const financeCycleMovements = financeMovements.filter((item) => item.ciclo_id === financeCycleId);
   const financeCyclePayments = financePayments.filter((payment) => financeCycleFees.some((fee) => fee.id === payment.cuota_inscripcion_id));
   const financePaidByQuota = new Map(financeCyclePayments.reduce((map, payment) => {
-    map.set(payment.cuota_inscripcion_id, (map.get(payment.cuota_inscripcion_id) || 0) + Number(payment.monto || 0));
+    map.set(payment.cuota_inscripcion_id, (map.get(payment.cuota_inscripcion_id) || 0) + Number(payment.monto || 0) + Number(payment.mora || 0));
     return map;
   }, new Map()));
   const financePendingFees = financeCycleFees.filter((fee) => Number(fee.monto_final || 0) - (financePaidByQuota.get(fee.id) || 0) > 0 && (!financeLocalityId || fee.enrollment?.iglesia_id === financeLocalityId));
   const financeTotalFees = financeCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0), 0);
-  const financeTotalPaid = financeCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0), 0);
+  const financeTotalPaid = financeCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0) + Number(payment.mora || 0), 0);
   const financeBalance = Math.max(0, financeTotalFees - financeTotalPaid);
   const financeReportRows = financeCycleFees
     .map((fee) => {
@@ -2952,6 +2956,8 @@ export default function App() {
                         {financeLocalityId && financePendingFees.length === 0 && <p className="field-hint">No hay participantes con cuotas pendientes en esta localidad para el año seleccionado.</p>}
                         <label htmlFor="finance-payment-amount">Monto del pago / abono en lempiras *</label>
                         <input id="finance-payment-amount" type="number" min="0.01" step="0.01" value={financePaymentAmount} onChange={(event) => setFinancePaymentAmount(event.target.value)} required />
+                        <label htmlFor="finance-payment-mora">Mora (L)</label>
+                        <input id="finance-payment-mora" type="number" min="0" step="0.01" value={financePaymentMora} onChange={(event) => setFinancePaymentMora(event.target.value)} />
                         <label htmlFor="finance-payment-date">Fecha de pago *</label>
                         <input id="finance-payment-date" type="date" value={financePaymentDate} onChange={(event) => setFinancePaymentDate(event.target.value)} required />
                         <label htmlFor="finance-payment-method">Método</label>
