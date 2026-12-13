@@ -4083,7 +4083,7 @@ export default function App() {
                       </div>
                       <div className="participant-actions">
                         <button className="text-button" type="button" onClick={() => setSelectedParticipant(participant)}>Ver ficha</button>
-                        {profile?.rol === 'coordinacion_general' && <button className="text-button" type="button" onClick={() => handleToggleParticipant(participant)}>{participant.activo ? 'Desactivar' : 'Activar'}</button>}
+                        {profile?.rol === 'coordinacion_general' && <button className="text-button" type="button" onClick={() => handleToggleParticipant(participant)}>{participant.activo ? 'Inhabilitar' : 'Habilitar'}</button>}
                       </div>
                     </article>
                   ));
