@@ -2553,7 +2553,8 @@ export default function App() {
       .reduce((sum, item) => sum + Number(item.monto || 0), 0);
   const financeCashBalance = financeCashPayments + financeCashIncome - financeCashExpenses;
   const financeBankBalance = financeBankPayments + financeBankIncome - financeBankExpenses;
-  const financeAvailableBalance = financeCashBalance + financeBankBalance;
+  // El disponible incluye caja, banco y el neto de movimientos registrados con método «Otro».
+  const financeAvailableBalance = financeCashBalance + financeBankBalance + financeOtherMethodNet;
 
   async function handleLogin(event) {
     event.preventDefault();
