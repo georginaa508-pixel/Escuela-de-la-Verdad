@@ -2851,7 +2851,7 @@ export default function App() {
           <button className={`sidebar-link ${activeModule === '' ? 'active' : ''}`} type="button" onClick={() => setActiveModule('')}>
             <span className="sidebar-link-number">⌂</span><span>Inicio</span>
           </button>
-          {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños', 'Registro'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+          {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños', 'Registro'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)) || (profile?.rol === 'coordinador' && module.title === 'Niños'))).map((module) => (
             <button
               className={`sidebar-link ${activeModule === module.title ? 'active' : ''}`}
               key={module.number}
@@ -2870,7 +2870,7 @@ export default function App() {
       ) : activeModule === 'Cabañas' ? (
         <Cabanas onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
       ) : activeModule === 'Niños' ? (
-        <NinosAcompanantes onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
+        <NinosAcompanantes onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={['coordinacion_general', 'coordinador'].includes(profile?.rol)} />
       ) : activeModule === 'Registro' && profile?.rol === 'coordinacion_general' ? (
         <Registro onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} profile={profile} currentUserId={session.user.id} />
       ) : activeModule === 'Iglesias' ? (
@@ -4111,7 +4111,7 @@ export default function App() {
               <span className="module-count">10 módulos</span>
             </div>
             <div className="module-grid">
-              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños', 'Registro'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)))).map((module) => (
+              {modules.filter((module) => ['Iglesias', 'Participantes', 'Inscripciones', 'Finanzas', 'Reportes', 'Grupos de estudio', 'Cabañas', 'Administración de usuarios', 'Niños', 'Registro'].includes(module.title) && (profile?.rol === 'coordinacion_general' || (profile?.rol === 'consulta' && ['Iglesias', 'Participantes', 'Inscripciones', 'Grupos de estudio', 'Cabañas', 'Reportes', 'Niños'].includes(module.title)) || (profile?.rol === 'finanzas' && ['Finanzas', 'Reportes'].includes(module.title)) || (profile?.rol === 'coordinador' && module.title === 'Niños'))).map((module) => (
                 <button className="module-card module-card-button" key={module.number} type="button" onClick={() => setActiveModule(module.title)}>
                   <span className="module-number">{module.number}</span>
                   <h3>{module.title}</h3>
