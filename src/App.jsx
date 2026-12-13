@@ -2515,9 +2515,10 @@ export default function App() {
     return map;
   }, new Map()));
   const financePendingFees = financeCycleFees.filter((fee) => Number(fee.monto_final || 0) + Number(fee.mora || 0) - (financePaidByQuota.get(fee.id) || 0) > 0 && (!financeLocalityId || fee.enrollment?.iglesia_id === financeLocalityId));
-  const financeTotalFees = financeCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0) + Number(fee.mora || 0), 0);
+  const financeTotalFees = financeCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0), 0);
+  const financeTotalMora = financeCycleFees.reduce((sum, fee) => sum + Number(fee.mora || 0), 0);
   const financeTotalPaid = financeCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0), 0);
-  const financeBalance = Math.max(0, financeTotalFees - financeTotalPaid);
+  const financeBalance = Math.max(0, financeTotalFees + financeTotalMora - financeTotalPaid);
   const financeReportRows = financeCycleFees
     .map((fee) => {
       const pagado = financePaidByQuota.get(fee.id) || 0;
@@ -3032,7 +3033,7 @@ export default function App() {
                   const assigned = Number(fee.monto_final || 0) + Number(fee.mora || 0);
                   const mora = Number(fee.mora || 0);
                   const status = assigned <= 0 ? 'Sin cuota asignada' : balance <= 0 ? 'Cuota pagada' : paid > 0 ? `Abonada · Saldo L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : `Pendiente de pago · L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`;
-                  return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota base: L {Number(fee.monto_base || 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Mora: L {mora.toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Total: L {assigned.toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span><div className="finance-form"><label htmlFor={`finance-mora-${fee.id}`}>Mora manual (L)</label><input id={`finance-mora-${fee.id}`} type="number" min="0" step="0.01" value={financeMoraDrafts[fee.id] ?? String(mora)} onChange={(event) => setFinanceMoraDrafts((current) => ({ ...current, [fee.id]: event.target.value }))} /><button className="secondary-button" type="button" onClick={() => handleSaveFinanceMora(fee.id, financeMoraDrafts[fee.id] ?? mora)} disabled={financeSavingMoraId === fee.id}>{financeSavingMoraId === fee.id ? 'Guardando…' : 'Guardar mora'}</button></div></div><strong>{status}</strong></article>;
+                  return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota base: L {Number(fee.monto_base || 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Mora: L {mora.toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Total: L {assigned.toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span><div className="finance-form"><label htmlFor={`finance-mora-${fee.id}`}>Mora manual (L)</label><input id={`finance-mora-${fee.id}`} type="number" min="0" step="0.01" value={financeMoraDrafts[fee.id] ?? String(mora)} onChange={(event) => setFinanceMoraDrafts((current) => ({ ...current, [fee.id]: event.target.value }))} /><button className="primary-button" type="button" onClick={() => handleSaveFinanceMora(fee.id, financeMoraDrafts[fee.id] ?? mora)} disabled={financeSavingMoraId === fee.id}>{financeSavingMoraId === fee.id ? 'Guardando…' : 'Guardar mora'}</button></div></div><strong>{status}</strong></article>;
                 })}
               </section>
               
