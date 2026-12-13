@@ -1666,3 +1666,27 @@ html {
   .dietary-records .dietary-indication { grid-column: 2; }
   .dietary-records .dietary-indication::before { content: "Dieta"; }
 }
+
+/* En móvil, las tablas de reportes se adaptan al ancho sin desplazamiento interno. */
+@media (max-width: 760px) {
+  .report-table-scroll,
+  .report-table-inner,
+  .report-filtered-list-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .report-data-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 10px;
+  }
+  .report-data-table th,
+  .report-data-table td {
+    padding: 6px 4px;
+    font-size: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+}
