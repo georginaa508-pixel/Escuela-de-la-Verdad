@@ -1264,6 +1264,8 @@ export default function App() {
   const [financeCycles, setFinanceCycles] = useState([]);
   const [financeCycleId, setFinanceCycleId] = useState('');
   const [financeFees, setFinanceFees] = useState([]);
+  const [financeMoraDrafts, setFinanceMoraDrafts] = useState({});
+  const [financeSavingMoraId, setFinanceSavingMoraId] = useState('');
   const [financeFeeConfigs, setFinanceFeeConfigs] = useState([]);
   const [financeGeneralFeeAmount, setFinanceGeneralFeeAmount] = useState('4000');
   const [financeSavingFeeConfig, setFinanceSavingFeeConfig] = useState(false);
@@ -2029,7 +2031,7 @@ export default function App() {
       { data: localityRows, error: localityErr },
     ] = await Promise.all([
       supabase.from('ciclos_escolares').select('id, anio, estado').order('anio', { ascending: false }),
-      supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_base, monto_final'),
+      supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_base, monto_final, mora'),
       supabase.from('configuracion_cuotas').select('ciclo_id, monto_general'),
       supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago, metodo, referencia').order('fecha_pago', { ascending: false }),
       supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha, metodo, referencia, observaciones').order('fecha', { ascending: false }),
@@ -2103,7 +2105,7 @@ export default function App() {
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('niveles').select('id, numero, nombre, activo').order('numero', { ascending: true }) : Promise.resolve({ data: [], error: null }),
       supabase.from('inscripciones').select('id, participante_id, ciclo_id, nivel_id, tipo_inscripcion, tipo_participacion, estado').neq('estado', 'retirado'),
-      profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_final'),
+      profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_final, mora'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, fecha_pago'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha'),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero') : Promise.resolve({ data: [], error: null }),
@@ -2261,7 +2263,7 @@ export default function App() {
   const reportCycleFees = reportFees.filter((fee) => reportCycleEnrollments.some((item) => item.id === fee.inscripcion_id));
   const reportCycleFeeIds = new Set(reportCycleFees.map((fee) => fee.id));
   const reportCyclePayments = reportPayments.filter((payment) => reportCycleFeeIds.has(payment.cuota_inscripcion_id));
-  const reportTotalFees = reportCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0), 0);
+  const reportTotalFees = reportCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0) + Number(fee.mora || 0), 0);
   const reportTotalPaid = reportCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0), 0);
   const reportOtherIncome = reportMovements.filter((item) => item.ciclo_id === reportCycleId && item.tipo !== 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
   const reportExpenses = reportMovements.filter((item) => item.ciclo_id === reportCycleId && item.tipo === 'gasto').reduce((sum, item) => sum + Number(item.monto || 0), 0);
@@ -2460,6 +2462,24 @@ export default function App() {
     setFinanceAssigningFees(false);
   }
 
+  async function handleSaveFinanceMora(feeId, rawAmount) {
+    const amount = Number(rawAmount);
+    if (!Number.isFinite(amount) || amount < 0) {
+      setFinanceError('La mora debe ser un monto válido igual o mayor que L0.');
+      return;
+    }
+    setFinanceSavingMoraId(feeId);
+    setFinanceError('');
+    const { error: saveError } = await supabase.from('cuotas_inscripcion').update({ mora: amount }).eq('id', feeId);
+    if (saveError) {
+      setFinanceError('No se pudo guardar la mora. Verifica los permisos e inténtalo de nuevo.');
+    } else {
+      setFinanceMoraDrafts((current) => { const next = { ...current }; delete next[feeId]; return next; });
+      await loadFinanceData();
+    }
+    setFinanceSavingMoraId('');
+  }
+
   async function handleFinancePayment(event) {
     event.preventDefault();
     const amount = Number(financePaymentAmount);
@@ -2494,14 +2514,14 @@ export default function App() {
     map.set(payment.cuota_inscripcion_id, (map.get(payment.cuota_inscripcion_id) || 0) + Number(payment.monto || 0));
     return map;
   }, new Map()));
-  const financePendingFees = financeCycleFees.filter((fee) => Number(fee.monto_final || 0) - (financePaidByQuota.get(fee.id) || 0) > 0 && (!financeLocalityId || fee.enrollment?.iglesia_id === financeLocalityId));
-  const financeTotalFees = financeCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0), 0);
+  const financePendingFees = financeCycleFees.filter((fee) => Number(fee.monto_final || 0) + Number(fee.mora || 0) - (financePaidByQuota.get(fee.id) || 0) > 0 && (!financeLocalityId || fee.enrollment?.iglesia_id === financeLocalityId));
+  const financeTotalFees = financeCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0) + Number(fee.mora || 0), 0);
   const financeTotalPaid = financeCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0), 0);
   const financeBalance = Math.max(0, financeTotalFees - financeTotalPaid);
   const financeReportRows = financeCycleFees
     .map((fee) => {
       const pagado = financePaidByQuota.get(fee.id) || 0;
-      const asignado = Number(fee.monto_final || 0);
+      const asignado = Number(fee.monto_final || 0) + Number(fee.mora || 0);
       return { ...fee, asignado, pagado, pendiente: Math.max(0, asignado - pagado) };
     })
     .filter((fee) => fee.asignado > 0)
@@ -2947,7 +2967,7 @@ export default function App() {
                         <label htmlFor="finance-quota">Participantes pendientes de pago *</label>
                         <select id="finance-quota" value={financePaymentQuota} onChange={(event) => setFinancePaymentQuota(event.target.value)} required disabled={!financeLocalityId}>
                           <option value="">{financeLocalityId ? 'Seleccionar participante pendiente' : 'Primero selecciona una localidad'}</option>
-                          {financePendingFees.map((fee) => <option key={fee.id} value={fee.id}>{fee.enrollment?.participante || 'Participante'} · Saldo L {(Number(fee.monto_final || 0) - (financePaidByQuota.get(fee.id) || 0)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</option>)}
+                          {financePendingFees.map((fee) => <option key={fee.id} value={fee.id}>{fee.enrollment?.participante || 'Participante'} · Saldo L {(Number(fee.monto_final || 0) + Number(fee.mora || 0) - (financePaidByQuota.get(fee.id) || 0)).toLocaleString('es-HN', { minimumFractionDigits: 2 })}</option>)}
                         </select>
                         {financeLocalityId && financePendingFees.length === 0 && <p className="field-hint">No hay participantes con cuotas pendientes en esta localidad para el año seleccionado.</p>}
                         <label htmlFor="finance-payment-amount">Monto del pago / abono en lempiras *</label>
@@ -3008,10 +3028,11 @@ export default function App() {
                 </div>
                 {financeFilteredCycleFees.length === 0 ? <p className="empty-state">{financeBalancesLocalityId ? 'No hay cuotas asignadas en esta localidad para el año seleccionado.' : 'No hay cuotas asignadas en este año.'}</p> : financeFilteredCycleFees.map((fee) => {
                   const paid = financePaidByQuota.get(fee.id) || 0;
-                  const balance = Number(fee.monto_final || 0) - paid;
-                  const assigned = Number(fee.monto_final || 0);
+                  const balance = Number(fee.monto_final || 0) + Number(fee.mora || 0) - paid;
+                  const assigned = Number(fee.monto_final || 0) + Number(fee.mora || 0);
+                  const mora = Number(fee.mora || 0);
                   const status = assigned <= 0 ? 'Sin cuota asignada' : balance <= 0 ? 'Cuota pagada' : paid > 0 ? `Abonada · Saldo L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}` : `Pendiente de pago · L ${balance.toLocaleString('es-HN', { minimumFractionDigits: 2 })}`;
-                  return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota: L {assigned.toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span></div><strong>{status}</strong></article>;
+                  return <article className="finance-record-row" key={fee.id}><div><strong>{fee.enrollment?.participante || 'Participante'}</strong><span>Cuota base: L {Number(fee.monto_base || 0).toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Mora: L {mora.toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Total: L {assigned.toLocaleString('es-HN', { minimumFractionDigits: 2 })} · Abonado: L {paid.toLocaleString('es-HN', { minimumFractionDigits: 2 })}</span><div className="finance-form"><label htmlFor={`finance-mora-${fee.id}`}>Mora manual (L)</label><input id={`finance-mora-${fee.id}`} type="number" min="0" step="0.01" value={financeMoraDrafts[fee.id] ?? String(mora)} onChange={(event) => setFinanceMoraDrafts((current) => ({ ...current, [fee.id]: event.target.value }))} /><button className="secondary-button" type="button" onClick={() => handleSaveFinanceMora(fee.id, financeMoraDrafts[fee.id] ?? mora)} disabled={financeSavingMoraId === fee.id}>{financeSavingMoraId === fee.id ? 'Guardando…' : 'Guardar mora'}</button></div></div><strong>{status}</strong></article>;
                 })}
               </section>
               
