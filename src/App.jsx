@@ -1262,7 +1262,7 @@ function AdministracionUsuarios({ onBack, currentUserId }) {
           ))}
         </div>
       )}
-      <p className="user-admin-note">Por seguridad, esta sección solo está disponible para Coordinación General. No se permite desactivar ni cambiar el perfil de la cuenta con la que tienes abierta esta sesión.</p>
+      <p className="user-admin-note">Por seguridad, esta sección solo está disponible para Coordinación General. No se permite inhabilitar ni cambiar el perfil de la cuenta con la que tienes abierta esta sesión.</p>
     </section>
   );
 }
