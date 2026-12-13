@@ -2548,7 +2548,7 @@ export default function App() {
   const financeBankExpenses = sumByMethod(financeCycleMovements.filter((item) => item.tipo === 'gasto'), 'transferencia');
   const financeOtherMethodNet = financeCyclePayments
     .filter((item) => !['efectivo', 'transferencia'].includes(item.metodo))
-    .reduce((sum, item) => sum + Number(item.monto || 0), 0)
+    .reduce((sum, item) => sum + Number(item.monto || 0) + Number(item.mora || 0), 0)
     + financeCycleMovements
       .filter((item) => item.tipo !== 'gasto' && !['efectivo', 'transferencia'].includes(item.metodo))
       .reduce((sum, item) => sum + Number(item.monto || 0), 0)
