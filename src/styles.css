@@ -123,6 +123,42 @@ footer { padding: 22px 0 30px; border-top: 1px solid #dfe5dd; color: #89958d; fo
 @media (max-width: 760px) {
   .participant-fields { grid-template-columns: 1fr; }
   .participant-row { padding: 7px 10px; }
+  .participant-directory-list .participant-row { gap: 7px; padding: 6px 8px; min-width: 0; }
+  .participant-directory-list .participant-info {
+    flex: 1 1 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .participant-directory-list .participant-info strong {
+    flex: 0 1 38%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .participant-directory-list .participant-info > span:not(.status-active):not(.status-inactive) {
+    flex: 0 1 28%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+  }
+  .participant-directory-list .participant-info > span:nth-of-type(3):not(.status-active):not(.status-inactive) { display: none; }
+  .participant-directory-list .participant-info > .status-active,
+  .participant-directory-list .participant-info > .status-inactive { flex: 0 0 auto; font-size: 9px; }
+  .participant-directory-list .participant-actions { flex: 0 0 auto; gap: 5px; }
+  .participant-directory-list .participant-actions .text-button { padding: 3px 4px; font-size: 10px; white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  .participant-directory-list .participant-info > span:nth-of-type(2):not(.status-active):not(.status-inactive) { display: none; }
+  .participant-directory-list .participant-info strong { flex-basis: 48%; }
+  .participant-directory-list .participant-info > span:not(.status-active):not(.status-inactive) { flex-basis: 34%; }
 }
 
 
