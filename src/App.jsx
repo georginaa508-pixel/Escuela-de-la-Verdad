@@ -914,7 +914,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
           <div className="participant-info"><strong>{child.nombre_completo}</strong><span>{child.edad} años · {child.sexo==='F'?'Niña':'Niño'} · {churchName(child.iglesia_id)}</span><span>Responsable: {child.responsable_nombre}</span><span>{cabinName(child.cabana_id)}</span><span className={child.activo===false?'status-inactive':'status-active'}>{child.activo===false?'Retirado':'Activo'}</span></div>
           <div className="participant-actions">
             <label className="child-cabin-assignment">Cabaña<select aria-label={'Cabaña para '+child.nombre_completo} value={child.cabana_id||''} onChange={event=>updateChildCabin(child,event.target.value)} disabled={!canEdit||saving||child.activo===false||selectedCycle?.estado==='cerrado'}><option value="">Sin asignar</option>{cycleCabins.filter(cabin=>cabin.sexo===child.sexo).map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre}</option>)}</select></label>
-            {canEdit&&<button className="text-button" type="button" onClick={()=>toggleChild(child)} disabled={saving||selectedCycle?.estado==='cerrado'}>{child.activo===false?'Reactivar':'Retirar'}</button>}
+            {canEdit&&<button className="text-button" type="button" onClick={()=>toggleChild(child)} disabled={saving||selectedCycle?.estado==='cerrado'}>{child.activo===false?'Restaurar':'Retirar'}</button>}
           </div>
         </article>)}
       </div>
@@ -1212,12 +1212,12 @@ function AdministracionUsuarios({ onBack, currentUserId }) {
   }
 
   async function toggleUser(user) {
-    const action = user.activo ? 'desactivar' : 'activar';
+    const action = user.activo ? 'inhabilitar' : 'habilitar';
     if (!window.confirm('¿Deseas ' + action + ' la cuenta de ' + (user.nombre || user.email) + '?')) return;
     setSaving(true); setError(''); setNotice('');
     try {
       await callAdmin({ action: 'update', user_id: user.id, rol: drafts[user.id] || user.rol, activo: !user.activo });
-      setNotice('La cuenta se ' + (user.activo ? 'desactivó' : 'activó') + ' correctamente.');
+      setNotice('La cuenta se ' + (user.activo ? 'inhabilitó' : 'habilitó') + ' correctamente.');
       await loadUsers();
     } catch (err) {
       setError(err.message || 'No se pudo cambiar el estado de la cuenta.');
@@ -1256,7 +1256,7 @@ function AdministracionUsuarios({ onBack, currentUserId }) {
               <div className="user-actions">
                 <label>Perfil<select value={drafts[user.id] || user.rol} disabled={saving || user.id === currentUserId} onChange={e=>setDrafts(current=>({...current,[user.id]:e.target.value}))}>{USER_ROLES.map(role=><option key={role.value} value={role.value}>{role.label}</option>)}</select></label>
                 <button className="text-button" type="button" onClick={()=>saveUser(user)} disabled={saving || user.id === currentUserId || (drafts[user.id] || user.rol) === user.rol}>Guardar perfil</button>
-                <button className="text-button" type="button" onClick={()=>toggleUser(user)} disabled={saving || user.id === currentUserId}>{user.activo ? 'Desactivar' : 'Activar'}</button>
+                <button className="text-button" type="button" onClick={()=>toggleUser(user)} disabled={saving || user.id === currentUserId}>{user.activo ? 'Inhabilitar' : 'Habilitar'}</button>
               </div>
             </article>
           ))}
