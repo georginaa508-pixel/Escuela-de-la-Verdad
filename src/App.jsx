@@ -2539,7 +2539,7 @@ export default function App() {
   // Las cuotas viven en pagos_cuotas; los demás ingresos y gastos en movimientos_financieros.
   const sumByMethod = (rows, method) => rows
     .filter((item) => item.metodo === method)
-    .reduce((sum, item) => sum + Number(item.monto || 0), 0);
+    .reduce((sum, item) => sum + Number(item.monto || 0) + Number(item.mora || 0), 0);
   const financeCashPayments = sumByMethod(financeCyclePayments, 'efectivo');
   const financeBankPayments = sumByMethod(financeCyclePayments, 'transferencia');
   const financeCashIncome = sumByMethod(financeCycleMovements.filter((item) => item.tipo !== 'gasto'), 'efectivo');
