@@ -923,168 +923,51 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
 }
 
 function VisitorDemo() {
-  const [section, setSection] = useState('Inicio');
-  const [selectedYear, setSelectedYear] = useState(2026);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
-  const [reportSelection, setReportSelection] = useState({ type: '', value: '' });
-  const [data, setData] = useState({ iglesias: [], participantes: [], inscripciones: [], movimientos: [], finanzas: [], niveles: [], grupos: [], cabanas: [] });
-  const nav = [['Inicio','⌂'],['Iglesias','01'],['Participantes','02'],['Inscripciones','03'],['Finanzas','04'],['Grupos de estudio','05'],['Cabañas','06'],['Reportes','07']];
-  const money = value => new Intl.NumberFormat('es-HN',{style:'currency',currency:'HNL'}).format(Number(value || 0));
-  const date = value => value ? new Date(value + 'T00:00:00').toLocaleDateString('es-HN') : '—';
-
   useEffect(() => {
-    let active = true;
-    async function load() {
-      if (!supabase) { setError('No está disponible la conexión de consulta.'); setLoading(false); return; }
-      const results = await Promise.all([
-        supabase.from('visitor_iglesias').select('*').order('nombre'),
-        supabase.from('visitor_participantes').select('*').order('nombre_completo'),
-        supabase.from('visitor_inscripciones').select('*').order('anio',{ascending:false}).order('nombre_completo'),
-        supabase.from('visitor_finanzas_movimientos').select('*').order('fecha',{ascending:false}),
-        supabase.from('visitor_finanzas_resumen').select('*').order('anio',{ascending:false}),
-        supabase.from('visitor_años_niveles').select('*').order('nivel_numero'),
-        supabase.from('visitor_grupos_estudio').select('*').order('anio',{ascending:false}).order('nivel_numero').order('sexo').order('grupo_numero'),
-        supabase.from('visitor_cabanas').select('*').order('anio',{ascending:false}).order('sexo').order('cabana_nombre'),
-      ]);
-      if (!active) return;
-      const failed = results.find(x => x.error);
-      if (failed) setError('No se pudo cargar toda la información. Actualiza el enlace o comunícate con Coordinación.');
-      else setData({ iglesias:results[0].data||[], participantes:results[1].data||[], inscripciones:results[2].data||[], movimientos:results[3].data||[], finanzas:results[4].data||[], niveles:results[5].data||[], grupos:results[6].data||[], cabanas:results[7].data||[] });
-      setLoading(false);
+    if (!supabase) return;
+    try {
+      const key = 'ev-visitor-logged';
+      if (window.sessionStorage.getItem(key) === '1') return;
+      window.sessionStorage.setItem(key, '1');
+      supabase.from('visitor_access_events').insert({ section: 'inicio' }).then(() => {});
+    } catch (_) {
+      // El acceso público sigue funcionando aunque el navegador bloquee el almacenamiento.
     }
-    load();
-    return () => { active = false; };
   }, []);
-
-  const cycleEnrollmentRows = data.inscripciones.filter(x => Number(x.anio) === Number(selectedYear));
-  const cycleParticipantIds = new Set(cycleEnrollmentRows.map(x => x.participante_id).filter(Boolean));
-  const filteredPeople = data.participantes.filter(p => cycleParticipantIds.has(p.id) && [p.nombre_completo,p.iglesia,p.tipo_participante].filter(Boolean).join(' ').toLowerCase().includes(search.toLowerCase()));
-  const filteredEnrollments = cycleEnrollmentRows.filter(p => [p.nombre_completo,p.iglesia,p.nivel,p.anio,p.estado].filter(Boolean).join(' ').toLowerCase().includes(search.toLowerCase()));
-  const currentFinance = data.finanzas.find(x => Number(x.anio) === Number(selectedYear));
-  const cycleMovements = data.movimientos.filter(x => Number(x.anio) === Number(selectedYear));
-  const cycleGroups = data.grupos.filter(x => Number(x.anio) === Number(selectedYear));
-  const cycleCabanas = data.cabanas.filter(x => Number(x.anio) === Number(selectedYear));
-  const levels = [...new Map(data.niveles.map(x => [x.nivel_numero,x])).values()].sort((a,b)=>a.nivel_numero-b.nivel_numero);
 
   return (
     <main className="visitor-shell">
       <header className="visitor-topbar">
-        <div className="visitor-brand"><img src="/logo-escuela-verdad.png" alt="Escuela de la Verdad" /><div><strong>Escuela de la Verdad</strong><span>HONDURAS · DIOS · EDUCACIÓN · CARÁCTER</span></div></div>
-        <label className="visitor-cycle-control"><span>Año</span><select aria-label="Seleccionar año" value={selectedYear} onChange={e=>setSelectedYear(Number(e.target.value))}>{[...new Set([2026,2025,...data.inscripciones.map(x=>Number(x.anio)),...data.finanzas.map(x=>Number(x.anio))].filter(Number.isFinite))].sort((a,b)=>b-a).map(year=><option key={year} value={year}>{year}{year===2026?' · Actual':' · Histórico'}</option>)}</select></label><span className="visitor-tag">ACCESO POR ENLACE · SOLO LECTURA</span>
+        <div className="visitor-brand">
+          <img src="/logo-escuela-verdad.png" alt="Escuela de la Verdad" />
+          <div><strong>Escuela de la Verdad</strong><span>HONDURAS · DIOS · EDUCACIÓN · CARÁCTER</span></div>
+        </div>
+        <span className="visitor-tag">INFORMACIÓN GENERAL</span>
       </header>
       <div className="visitor-layout">
         <section className="visitor-content">
-          {loading ? <div className="visitor-loading">Cargando información de Escuela de la Verdad…</div> :
-          error ? <div className="visitor-error"><strong>No fue posible mostrar los datos.</strong><p>{error}</p></div> :
-          section === 'Inicio' ? <>
-            <p className="eyebrow">SISTEMA DE GESTIÓN · HONDURAS</p><h1>Escuela de la Verdad</h1>
-            <p className="visitor-lead">Consulta general de los registros reales de participantes, iglesias, inscripciones y finanzas.</p>
-            <div className="visitor-stats">
-              <article><span>Iglesias</span><strong>{data.iglesias.length}</strong><small>Registradas en el sistema</small></article>
-              <article><span>Participantes</span><strong>{cycleParticipantIds.size}</strong><small>Inscritos en {selectedYear}</small></article>
-              <article><span>Inscripciones</span><strong>{cycleEnrollmentRows.length}</strong><small>Registros de {selectedYear}</small></article>
-              <article><span>Año seleccionado</span><strong>{selectedYear}</strong><small>{selectedYear===2026?'26–31 de diciembre':'Consulta histórica'}</small></article>
-            </div>
-            <h2>Conoce los módulos</h2><div className="visitor-module-grid">
-              {nav.slice(1).map(([label,number])=><button key={label} onClick={()=>{setSection(label);setSearch('');}}><span>{number}</span><strong>{label}</strong><small>{({Iglesias:'Iglesias y cantidad de participantes.',Participantes:'Listado general de personas registradas.',Inscripciones:'Años, niveles y estado de participación.',Finanzas:'Resumen de ingresos, egresos y cuotas.',Reportes:'Resumen por iglesia y nivel.','Grupos de estudio':'Grupos históricos y estructura por nivel y sexo.','Cabañas':'Distribución general del alojamiento y capacidad.'})[label]}</small></button>)}
-            </div>
-          </> : <>
-            <button className="visitor-back" onClick={()=>{setSection('Inicio');setSearch('');}}>← Volver al inicio</button>
-            <p className="eyebrow">CONSULTA DE REGISTROS REALES</p><h1>{section}</h1>
-            {section === 'Iglesias' && <>
-              <p className="visitor-lead">Iglesias registradas y cantidad de participantes asociados.</p>
-              <div className="visitor-table"><div className="visitor-table-head visitor-church-grid"><span>Iglesia</span><span>Participantes</span></div>
-                {data.iglesias.map(x=><div className="visitor-table-row visitor-church-grid" key={x.id}><span>{x.nombre}</span><span>{x.participantes}</span></div>)}
-              </div>
-            </>}
-            {section === 'Participantes' && <>
-              <p className="visitor-lead">{cycleParticipantIds.size} participantes inscritos en {selectedYear}. Busca por nombre, iglesia o tipo.</p>
-              <input className="visitor-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar participante o iglesia…" />
-              <div className="visitor-table visitor-scroll-table"><div className="visitor-table-head visitor-participant-grid"><span>Nombre</span><span>Iglesia</span><span>Asiste como</span></div>
-                {filteredPeople.map(x=><div className="visitor-table-row visitor-participant-grid" key={x.id}><span>{x.nombre_completo}</span><span>{x.iglesia||'—'}</span><span>{formatParticipantType(x.tipo_participante)}</span></div>)}
-                {!filteredPeople.length&&<div className="visitor-empty">No se encontraron participantes.</div>}
-              </div><p className="visitor-disclaimer">Se omiten teléfonos, fechas de nacimiento y datos de salud.</p>
-            </>}
-            {section === 'Inscripciones' && <>
-              <p className="visitor-lead">Inscripciones registradas por año, iglesia y nivel.</p>
-              <input className="visitor-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar nombre, iglesia, año o nivel…" />
-              <div className="visitor-table visitor-scroll-table"><div className="visitor-table-head visitor-enrollment-grid"><span>Año</span><span>Participante</span><span>Iglesia</span><span>Nivel</span><span>Estado</span></div>
-                {filteredEnrollments.map(x=><div className="visitor-table-row visitor-enrollment-grid" key={x.id}><span>{x.anio}</span><span>{x.nombre_completo}</span><span>{x.iglesia||'—'}</span><span>{x.nivel?x.nivel_numero+'. '+x.nivel:'Sin nivel'}</span><span>{x.estado}</span></div>)}
-                {!filteredEnrollments.length&&<div className="visitor-empty">No se encontraron inscripciones.</div>}
-              </div>
-            </>}
-
-            {section === 'Cabañas' && <><p className="visitor-lead">Distribución general del alojamiento por año. Se muestran capacidades y cantidades, sin nombres de integrantes.</p><div className="visitor-group-grid">{cycleCabanas.map(c=><article className="visitor-group-card" key={c.cabana_id}><div><span>{c.anio} · {c.sexo==='F'?'Hermanas':'Hermanos'}</span><strong>{c.ubicacion||'Alojamiento'}</strong></div><h3>{c.cabana_nombre}</h3><p>{c.total_integrantes} de {c.capacidad} lugares ocupados</p><small>{c.lugares_disponibles} lugares disponibles · {c.total_grupos} grupos completos</small></article>)}{!cycleCabanas.length&&<div className="visitor-empty">Aún no hay cabañas configuradas para este año.</div>}</div></>}
-            {section === 'Grupos de estudio' && <>
-              <p className="visitor-lead">Consulta histórica y estructura general de los grupos por nivel y sexo. Los nombres de integrantes se reservan para Coordinación General.</p>
-              <div className="visitor-group-grid">
-                {cycleGroups.map(group=><article className="visitor-group-card" key={group.grupo_id}>
-                  <div><span>{group.anio} · Nivel {group.nivel_numero}</span><strong>{formatLevelName(group.nivel_nombre)}</strong></div>
-                  <h3>{group.grupo_nombre}</h3>
-                  <p>{group.sexo === 'F' ? 'Hermanas' : 'Hermanos'} · {group.total_integrantes} integrantes</p>
-                  <small>{group.total_jovenes} jóvenes · {group.total_servidores} servidores</small>
-                  {group.historico && <em>Histórico 2025</em>}
-                </article>)}
-                {!cycleGroups.length && <div className="visitor-empty">No hay grupos registrados para {selectedYear}.</div>}
-              </div>
-            </>}
-            {section === 'Finanzas' && <>
-              <p className="visitor-lead">Resumen financiero real por año. Se omiten referencias bancarias y datos de quien registró cada movimiento.</p>
-              <div className="visitor-finance-grid">
-                <article><span>Ingresos registrados</span><strong>{money(currentFinance?.ingresos)}</strong><small>Movimientos clasificados como ingreso</small></article>
-                <article><span>Egresos registrados</span><strong>{money(currentFinance?.egresos)}</strong><small>Movimientos clasificados como egreso</small></article>
-                <article><span>Saldo de movimientos</span><strong>{money(currentFinance?.saldo_movimientos)}</strong><small>Ingresos menos egresos</small></article>
-              </div>
-              <h2 className="visitor-subheading">Resumen por año</h2>
-              <div className="visitor-table"><div className="visitor-table-head visitor-finance-cycle-grid"><span>Año</span><span>Ingresos</span><span>Egresos</span><span>Saldo</span></div>
-                {data.finanzas.map(x=><div className="visitor-table-row visitor-finance-cycle-grid" key={x.id}><span>{x.anio}</span><span>{money(x.ingresos)}</span><span>{money(x.egresos)}</span><span>{money(x.saldo_movimientos)}</span></div>)}
-              </div>
-              <h2 className="visitor-subheading">Movimientos registrados</h2>
-              {!cycleMovements.length?<p className="visitor-empty">Todavía no hay movimientos financieros registrados en el sistema.</p>:
-                <div className="visitor-table visitor-scroll-table"><div className="visitor-table-head visitor-movement-grid"><span>Fecha</span><span>Año</span><span>Tipo</span><span>Concepto</span><span>Monto</span></div>
-                  {cycleMovements.map(x=><div className="visitor-table-row visitor-movement-grid" key={x.id}><span>{date(x.fecha)}</span><span>{x.anio||'—'}</span><span>{x.tipo}</span><span>{x.concepto}</span><span>{money(x.monto)}</span></div>)}
-                </div>}
-            </>}
-            {section === 'Reportes' && <>
-              <p className="visitor-lead">Consulta los registros del año {selectedYear} por iglesia, nivel y tipo de participación.</p>
-              <h2>Participantes por iglesia</h2>
-              <div className="visitor-table visitor-report-scroll"><div className="visitor-table-head visitor-church-grid"><span>Iglesia</span><span>Participantes</span><span>Estado</span></div>
-                {data.iglesias.map(x=><button type="button" className={`visitor-table-row visitor-church-grid visitor-report-select ${reportSelection.type==='localidad'&&reportSelection.value===x.nombre?'visitor-report-selected':''}`} key={x.id} onClick={()=>setReportSelection(reportSelection.type==='localidad'&&reportSelection.value===x.nombre?{type:'',value:''}:{type:'localidad',value:x.nombre})}><span>{x.nombre}</span><span>{cycleEnrollmentRows.filter(y=>y.iglesia===x.nombre).length}</span></button>)}
-              </div>
-              <h2 className="visitor-subheading">Inscripciones por nivel</h2><div className="visitor-levels visitor-report-scroll">
-                {levels.map(x=><button type="button" className={`visitor-level-select ${reportSelection.type==='nivel'&&reportSelection.value===x.nivel_numero?'visitor-report-selected':''}`} key={x.nivel_numero} onClick={()=>setReportSelection(reportSelection.type==='nivel'&&reportSelection.value===x.nivel_numero?{type:'',value:''}:{type:'nivel',value:x.nivel_numero})}><span>Nivel {x.nivel_numero}</span><strong>{x.nivel}</strong><small>{cycleEnrollmentRows.filter(y=>y.nivel_numero===x.nivel_numero).length} inscripciones</small></button>)}
-              </div>
-              {reportSelection.type && <div className="visitor-report-detail">
-                <div className="visitor-report-detail-heading"><h2>{reportSelection.type==='localidad'?'Integrantes de '+reportSelection.value:'Integrantes de Nivel '+reportSelection.value}</h2><button type="button" onClick={()=>setReportSelection({type:'',value:''})}>Cerrar</button></div>
-                {(() => {
-                  const selectedRows = cycleEnrollmentRows.filter(y => reportSelection.type==='localidad' ? y.iglesia===reportSelection.value : Number(y.nivel_numero)===Number(reportSelection.value));
-                  const grouped = reportSelection.type==='nivel' ? [...new Set(selectedRows.map(y=>y.iglesia||'Sin localidad'))].sort() : [reportSelection.value];
-                  return grouped.map(locality=><div key={locality} className="visitor-report-group">
-                    {reportSelection.type==='nivel' && <h3>{locality}</h3>}
-                    <div className="visitor-table visitor-report-scroll"><div className="visitor-table-head visitor-report-person-grid"><span>Nombre completo</span><span>{reportSelection.type==='nivel'?'Localidad':'Nivel'}</span><span>Asiste como</span><span>Estado</span></div>
-                      {selectedRows.filter(y=>reportSelection.type==='nivel'?(y.iglesia||'Sin localidad')===locality:true).map(y=><div className="visitor-table-row visitor-report-person-grid" key={y.id}><span>{y.nombre_completo}</span><span>{reportSelection.type==='nivel'?(y.iglesia||'—'):(y.nivel?y.nivel_numero+'. '+formatLevelName(y.nivel):'Sin nivel')}</span><span>{formatParticipantType(y.tipo_inscripcion)}</span><span>{y.estado||'—'}</span></div>)}
-                    </div>
-                  </div>);
-                })()}
-              </div>}
-              <h2 className="visitor-subheading">Participantes por tipo</h2><div className="visitor-report-list">
-                {['joven','servidor','entrenante','mensajero','cocina'].map(type=><div key={type}><strong>{type.charAt(0).toUpperCase()+type.slice(1)}</strong><span>{cycleEnrollmentRows.filter(x=>x.tipo_inscripcion===type).length} registros</span></div>)}
-              </div>
-            </>}
-          </>}
+          <p className="eyebrow">ESCUELA DE LA VERDAD · HONDURAS</p>
+          <h1>Bienvenidos</h1>
+          <p className="visitor-lead">Un espacio de formación en la Palabra de Dios, crecimiento espiritual, convivencia y servicio.</p>
+          <div className="visitor-stats">
+            <article><span>Próxima edición</span><strong>2026</strong><small>26 al 31 de diciembre</small></article>
+            <article><span>Propósito</span><strong>La Palabra</strong><small>Conocer y disfrutar a Cristo</small></article>
+            <article><span>Enfoque</span><strong>Formación</strong><small>Vida, carácter y servicio</small></article>
+          </div>
+          <h2>Acerca de la Escuela</h2>
+          <p className="visitor-lead">La Escuela de la Verdad es un tiempo dedicado a profundizar en las Escrituras, crecer en la vida cristiana y servir juntos al Señor.</p>
+          <div className="visitor-module-grid">
+            <article><span>01</span><strong>Formación bíblica</strong><small>Aprendizaje y estudio de la Palabra.</small></article>
+            <article><span>02</span><strong>Vida cristiana</strong><small>Crecimiento espiritual y comunión.</small></article>
+            <article><span>03</span><strong>Servicio</strong><small>Aprender a servir con amor y fidelidad.</small></article>
+          </div>
+          <p className="visitor-disclaimer">Esta página pública contiene únicamente información general. Los registros de participantes, inscripciones, grupos y finanzas son privados y requieren autorización.</p>
         </section>
-        <aside className="visitor-nav"><p className="eyebrow">MENÚ PRINCIPAL</p>
-          {nav.map(([label,number])=><button key={label} className={section===label?'visitor-nav-active':''} onClick={()=>{setSection(label);setSearch('');}}><span>{number}</span>{label}</button>)}
-          <div className="visitor-note">Consulta de información real. Este enlace permite ver los registros, pero no modificarlos.</div>
-        </aside>
       </div>
-      <footer className="visitor-footer">Escuela de la Verdad · Honduras <span>Acceso por enlace · Solo lectura</span></footer>
+      <footer className="visitor-footer">Escuela de la Verdad · Honduras <span>Información pública</span></footer>
     </main>
   );
 }
-
 
 
 function getSharedTemporaryPassword() {
