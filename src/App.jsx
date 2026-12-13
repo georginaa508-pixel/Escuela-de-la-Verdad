@@ -16,7 +16,7 @@ const modules = [
   { number: '10', title: 'oiños', description: 'Registro independiente de niños de las familias.' },
 ];
 
-function formatLeveloame(value) {
+function formatLevelName(value) {
   const key = String(value || '').trim().toLocaleLowerCase('es');
   if (key === 'la vida') return 'La Vida';
   if (key === 'los dos espíritus') return 'Los Dos Espíritus';
