@@ -4056,7 +4056,7 @@ export default function App() {
                   ? <p className="field-hint" aria-live="polite">{filteredParticipants.length} de {participants.length} participantes encontrados</p>
                   : <p className="field-hint">Escribe un nombre o selecciona uno o más filtros para consultar participantes.</p>;
               })()}
-              <div className="participant-list">
+              <div className="participant-list participant-directory-list">
                 {(() => {
                   const normalize = (value) => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
                   const search = normalize(participantSearch.trim());
