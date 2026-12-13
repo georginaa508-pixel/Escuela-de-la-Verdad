@@ -13,7 +13,7 @@ const modules = [
   { number: '07', title: 'Cabañas', description: 'Alojamiento por grupos y asignaciones familiares.' },
   { number: '08', title: 'Administración de usuarios', description: 'Cuentas, perfiles y permisos de acceso.' },
   { number: '09', title: 'Reportes', description: 'Consultas y resúmenes para coordinación.' },
-  { number: '10', title: 'oiños', description: 'Registro independiente de niños de las familias.' },
+  { number: '10', title: 'Niños', description: 'Registro independiente de niños de las familias.' },
 ];
 
 function formatLevelName(value) {
