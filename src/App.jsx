@@ -781,7 +781,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
 }
 
 
-function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true }) {
+function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true, canReadEnrollmentTotals = true }) {
   const [cycles, setCycles] = useState([]);
   const [churches, setChurches] = useState([]);
   const [cabanas, setCabanas] = useState([]);
@@ -807,7 +807,9 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
       supabase.from('iglesias').select('id,nombre').order('nombre'),
       supabase.from('cabanas').select('id,ciclo_id,nombre,sexo,capacidad').order('nombre'),
       supabase.from('ninos_acompanantes').select('*').order('nombre_completo'),
-      supabase.from('inscripciones').select('ciclo_id,participante_id,estado,tipo_participacion')
+      canReadEnrollmentTotals
+        ? supabase.from('inscripciones').select('ciclo_id,participante_id,estado,tipo_participacion')
+        : Promise.resolve({ data: [], error: null })
     ]);
     const failed = [cycleResult,churchResult,cabinResult,childResult,enrollmentResult].find(result=>result.error);
     if (failed) setError('No se pudo cargar el registro de niños acompañantes. Verifica los permisos y vuelve a actualizar.');
@@ -892,7 +894,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
         <article><span>Niños registrados</span><strong>{activeChildren.length}</strong></article>
         <article><span>Con cabaña asignada</span><strong>{activeChildren.filter(child=>child.cabana_id).length}</strong></article>
         <article><span>Pendientes de cabaña</span><strong>{activeChildren.filter(child=>!child.cabana_id).length}</strong></article>
-        <article><span>Total estimado para alimentación</span><strong>{totalForMeals}</strong><small>{enrolledPeople.size} inscritos + {activeChildren.length} niños</small></article>
+        {canReadEnrollmentTotals && <article><span>Total estimado para alimentación</span><strong>{totalForMeals}</strong><small>{enrolledPeople.size} inscritos + {activeChildren.length} niños</small></article>}
       </div>
       {canEdit&&selectedCycle?.estado!=='cerrado'&&<div className="profile-card cabin-form">
         <p className="eyebrow">NUEVO REGISTRO</p><h3>Agregar niño</h3>
@@ -2870,7 +2872,7 @@ export default function App() {
       ) : activeModule === 'Cabañas' ? (
         <Cabanas onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={profile?.rol === 'coordinacion_general'} />
       ) : activeModule === 'Niños' ? (
-        <NinosAcompanantes onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={['coordinacion_general', 'coordinador'].includes(profile?.rol)} />
+        <NinosAcompanantes onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} canEdit={['coordinacion_general', 'coordinador'].includes(profile?.rol)} canReadEnrollmentTotals={profile?.rol !== 'coordinador'} />
       ) : activeModule === 'Registro' && profile?.rol === 'coordinacion_general' ? (
         <Registro onBack={() => setActiveModule('')} globalCycleId={globalCycleId} onGlobalCycleChange={setGlobalCycleId} profile={profile} currentUserId={session.user.id} />
       ) : activeModule === 'Iglesias' ? (
