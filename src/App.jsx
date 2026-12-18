@@ -801,6 +801,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
   const [churchId, setChurchId] = useState('');
   const [responsible, setResponsible] = useState('');
   const [cabanaId, setCabanaId] = useState('');
+  const [childRoom, setChildRoom] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -841,20 +842,20 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
   async function addChild(event) {
     event?.preventDefault?.();
     if (!cycleId) { setError('No hay un año seleccionado. Pulsa Actualizar y vuelve a intentarlo.'); return; }
-    if (!name.trim() || age==='' || Number(age)<0 || Number(age)>17 || !responsible.trim()) { setError('Completa el nombre, la edad y la persona responsable.'); return; }
+    if (!name.trim() || age==='' || Number(age)<0 || Number(age)>17 || !responsible.trim() || (cabanaId && !childRoom)) { setError('Completa el nombre, la edad y la persona responsable. Si asignas una cabaña familiar, selecciona también la habitación.'); return; }
     setSaving(true); setError(''); setNotice('');
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000);
     try {
       const result = await supabase.from('ninos_acompanantes').insert({
         ciclo_id:cycleId,nombre_completo:name.trim(),edad:Number(age),sexo:sex,
-        iglesia_id:churchId||null,responsable_nombre:responsible.trim(),cabana_id:cabanaId||null
+        iglesia_id:churchId||null,responsable_nombre:responsible.trim(),cabana_id:cabanaId||null,habitacion:cabanaId?Number(childRoom):null
       }).abortSignal(controller.signal);
       if (result.error) {
         const message = result.error.message || '';
         setError(message.includes('capacity')||message.includes('capacidad')?'La cabaña seleccionada ya no tiene espacio suficiente.':message.includes('mismo sexo')?'Selecciona una cabaña del mismo sexo.':`No se pudo registrar al niño: ${message}`);
       } else {
-        setName('');setAge('');setSex('F');setChurchId('');setResponsible('');setCabanaId('');
+        setName('');setAge('');setSex('F');setChurchId('');setResponsible('');setCabanaId('');setChildRoom('');
         setNotice('Niño registrado correctamente.');
         setSaving(false);
         await loadData();
@@ -867,11 +868,12 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
     }
   }
 
-  async function updateChildCabin(child,nextCabanaId) {
+  async function updateChildCabin(child,nextCabanaId,nextRoom) {
+    if(nextCabanaId&&!nextRoom){setError('Selecciona también la habitación familiar.');return;}
     setSaving(true);setError('');setNotice('');
-    const result=await supabase.from('ninos_acompanantes').update({cabana_id:nextCabanaId||null}).eq('id',child.id);
-    if(result.error) setError(result.error.message?.includes('capacidad')?'La cabaña no tiene espacio suficiente para este niño.':result.error.message?.includes('mismo sexo')?'El niño debe asignarse a una cabaña del mismo sexo.':'No se pudo actualizar la cabaña asignada.');
-    else {setNotice(nextCabanaId?'Niño asignado a la cabaña.':'Asignación de cabaña retirada.');await loadData();}
+    const result=await supabase.from('ninos_acompanantes').update({cabana_id:nextCabanaId||null,habitacion:nextCabanaId?Number(nextRoom):null}).eq('id',child.id);
+    if(result.error) setError(result.error.message?.includes('habitación')||result.error.message?.includes('habitacion')?'La habitación seleccionada no tiene capacidad suficiente o no está disponible.':result.error.message?.includes('capacidad')?'La cabaña no tiene espacio suficiente para este niño.':`No se pudo actualizar la asignación: ${result.error.message}`);
+    else {setNotice(nextCabanaId?`Niño asignado a ${cabinName(nextCabanaId)}, habitación ${nextRoom}.`:'Asignación de cabaña retirada.');await loadData();}
     setSaving(false);
   }
 
@@ -887,6 +889,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
 
   const churchName=id=>churches.find(church=>church.id===id)?.nombre||'Sin iglesia';
   const cabinName=id=>cycleCabins.find(cabin=>cabin.id===id)?.nombre||'Sin cabaña asignada';
+  const childRoomCapacity=room=>Number(room)===3?10:6;
   const normalizedSearch=search.trim().toLocaleLowerCase('es');
   const visibleChildren=cycleChildren.filter(child=>!normalizedSearch||[child.nombre_completo,child.responsable_nombre,churchName(child.iglesia_id)].some(value=>String(value||'').toLocaleLowerCase('es').includes(normalizedSearch)))
     .sort((a,b)=>Number(b.activo)-Number(a.activo)||a.nombre_completo.localeCompare(b.nombre_completo,'es'));
@@ -911,17 +914,20 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
           <div className="participant-field"><label htmlFor="child-sex">Sexo *</label><select id="child-sex" value={sex} onChange={event=>{setSex(event.target.value);setCabanaId('');}}><option value="F">Niña</option><option value="M">Niño</option></select></div>
           <div className="participant-field"><label htmlFor="child-church">Iglesia</label><select id="child-church" value={churchId} onChange={event=>setChurchId(event.target.value)}><option value="">Sin iglesia asignada</option>{churches.map(church=><option key={church.id} value={church.id}>{church.nombre}</option>)}</select></div>
           <div className="participant-field"><label htmlFor="child-responsible">Padre, madre o servidor responsable *</label><input id="child-responsible" value={responsible} onChange={event=>setResponsible(event.target.value)} placeholder="Nombre de la persona responsable" maxLength={180} required/></div>
-          <div className="participant-field"><label htmlFor="child-cabin">Cabaña (opcional)</label><select id="child-cabin" value={cabanaId} onChange={event=>setCabanaId(event.target.value)}><option value="">Pendiente de asignar</option>{cycleCabins.filter(cabin=>cabin.sexo==='FAM').map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre}</option>)}</select></div>
+          <div className="participant-field"><label htmlFor="child-cabin">Cabaña familiar (opcional)</label><select id="child-cabin" value={cabanaId} onChange={event=>{setCabanaId(event.target.value);setChildRoom('');}}><option value="">Pendiente de asignar</option>{cycleCabins.filter(cabin=>cabin.sexo==='FAM').map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre}</option>)}</select></div>
+          <div className="participant-field"><label htmlFor="child-room">Habitación</label><select id="child-room" value={childRoom} onChange={event=>setChildRoom(event.target.value)} disabled={!cabanaId}><option value="">Seleccionar habitación</option>{[1,2,3,4,5].map(room=><option key={room} value={room}>Habitación {room} · {childRoomCapacity(room)} personas</option>)}</select></div>
         </div>
         <button className="primary-button" type="button" onClick={addChild} disabled={saving||!cycleId||!name.trim()||age===''||Number(age)<0||Number(age)>17||!responsible.trim()||selectedCycle?.estado==='cerrado'}>{saving?'Guardando…':'Agregar niño'}</button>
       </div>}
       <div className="participant-list">
         <div className="finance-toolbar"><label htmlFor="child-search">Buscar</label><input id="child-search" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Nombre del niño o responsable"/><span className="field-hint">{visibleChildren.length} registros</span></div>
         {visibleChildren.length===0?<p className="empty-state">Todavía no hay niños acompañantes registrados para este año.</p>:visibleChildren.map(child=><article className="participant-row" key={child.id}>
-          <div className="participant-info"><strong>{child.nombre_completo}</strong><span>{child.edad} años · {child.sexo==='F'?'Niña':'Niño'} · {churchName(child.iglesia_id)}</span><span>Responsable: {child.responsable_nombre}</span><span>{cabinName(child.cabana_id)}</span><span className={child.activo===false?'status-inactive':'status-active'}>{child.activo===false?'Retirado':'Activo'}</span></div>
+          <div className="participant-info"><strong>{child.nombre_completo}</strong><span>{child.edad} años · {child.sexo==='F'?'Niña':'Niño'} · {churchName(child.iglesia_id)}</span><span>Responsable: {child.responsable_nombre}</span><span>{child.cabana_id?`${cabinName(child.cabana_id)} · Habitación ${child.habitacion||'sin asignar'}`:'Sin cabaña asignada'}</span><span className={child.activo===false?'status-inactive':'status-active'}>{child.activo===false?'Retirado':'Activo'}</span></div>
           <div className="participant-actions">
-            <label className="child-cabin-assignment">Cabaña<select aria-label={'Cabaña para '+child.nombre_completo} value={child.cabana_id||''} onChange={event=>updateChildCabin(child,event.target.value)} disabled={!canEdit||saving||child.activo===false||selectedCycle?.estado==='cerrado'}><option value="">Sin asignar</option>{cycleCabins.filter(cabin=>cabin.sexo==='FAM').map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre}</option>)}</select></label>
-            {canEdit&&<button className="text-button" type="button" onClick={()=>toggleChild(child)} disabled={saving||selectedCycle?.estado==='cerrado'}>{child.activo===false?'Restaurar':'Retirar'}</button>}
+            <label className="child-cabin-assignment">Cabaña familiar<select aria-label={'Cabaña para '+child.nombre_completo} defaultValue={child.cabana_id||''} disabled={!canEdit||saving||child.activo===false||selectedCycle?.estado==='cerrado'}><option value="">Sin asignar</option>{cycleCabins.filter(cabin=>cabin.sexo==='FAM').map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre}</option>)}</select></label>
+            <label className="child-cabin-assignment">Habitación<select aria-label={'Habitación para '+child.nombre_completo} defaultValue={child.habitacion||''} disabled={!canEdit||saving||child.activo===false||selectedCycle?.estado==='cerrado'}><option value="">Seleccionar</option>{[1,2,3,4,5].map(room=><option key={room} value={room}>Habitación {room} · {childRoomCapacity(room)} personas</option>)}</select></label>
+            {canEdit&&<button className="text-button" type="button" onClick={event=>{const fields=event.currentTarget.parentElement.querySelectorAll('select');updateChildCabin(child,fields[0].value,fields[1].value);}} disabled={saving||child.activo===false||selectedCycle?.estado==='cerrado'}>Guardar alojamiento</button>}
+            {canEdit&&<button className="text-button" type="button" onClick={()=>toggleChild(child)} disabled={saving||selectedCycle?.estado==='cerrado'}>{child.activo===false?'Restaurar':'Retirar'}</button>
           </div>
         </article>)}
       </div>
