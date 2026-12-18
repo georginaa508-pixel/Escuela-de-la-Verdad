@@ -612,7 +612,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
       supabase.from('ninos_acompanantes').select('id,ciclo_id,nombre_completo,edad,sexo,cabana_id,activo').eq('activo',true),
       supabase.from('cabana_servidores').select('*'),
       supabase.from('participantes').select('id,nombre_completo,sexo,iglesia_id,tipo_participante').eq('activo',true),
-      supabase.from('inscripciones').select('participante_id,ciclo_id,tipo_inscripcion,estado').in('tipo_inscripcion',['servidor','entrenante']).neq('estado','retirado'),
+      supabase.from('inscripciones').select('participante_id,ciclo_id,tipo_inscripcion,estado').neq('estado','retirado'),
       supabase.from('iglesias').select('id,nombre,activa').order('nombre')
     ]);
     const failed = [cycleResult,cabinResult,groupResult,assignmentResult,childrenResult,familyResult,peopleResult,enrollmentResult,churchResult].find(x=>x.error);
@@ -639,11 +639,13 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   const cycleGroups = groups.filter(x=>x.ciclo_id===cycleId && !x.historico);
   const cycleAssignments = assignments.filter(x=>x.ciclo_id===cycleId);
   const cycleFamilyAssignments = familyAssignments.filter(x=>x.ciclo_id===cycleId);
-  const cycleFamilyOptions = participants.map(person=>{
+  const enrolledParticipantIds = new Set(serverEnrollments.filter(item=>item.ciclo_id===cycleId && item.estado!=='retirado' && item.participante_id).map(item=>item.participante_id));
+  const cycleFamilyParticipants = participants.filter(person=>enrolledParticipantIds.has(person.id));
+  const cycleFamilyOptions = cycleFamilyParticipants.map(person=>{
     const church=churches.find(item=>item.id===person.iglesia_id);
     return {...person,localidad:church?.nombre||'Sin localidad',tipo_integrante:person.tipo_participante||'participante'};
   }).filter(person=>!cycleFamilyAssignments.some(a=>a.participante_id===person.id));
-  const familyLocalities = [...new Set(participants.map(person=>churches.find(item=>item.id===person.iglesia_id)?.nombre||'Sin localidad'))].sort((a,b)=>a.localeCompare(b,'es'));
+  const familyLocalities = [...new Set(cycleFamilyParticipants.map(person=>churches.find(item=>item.id===person.iglesia_id)?.nombre||'Sin localidad'))].sort((a,b)=>a.localeCompare(b,'es'));
   const filteredFamilyOptions = cycleFamilyOptions.filter(person=>!familyLocality||person.localidad===familyLocality);
   const familyRoomCapacity = room => room===3?10:6;
   const familyRoomOccupancy = (cabinId,room) => cycleFamilyAssignments.filter(item=>item.cabana_id===cabinId && Number(item.habitacion)===Number(room)).length;
