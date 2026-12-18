@@ -610,7 +610,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
       supabase.from('cabana_grupos').select('id,ciclo_id,cabana_id,grupo_id'),
       supabase.from('ninos_acompanantes').select('id,ciclo_id,nombre_completo,edad,sexo,cabana_id,activo').eq('activo',true),
       supabase.from('cabana_servidores').select('*'),
-      supabase.from('participantes').select('id,nombre_completo,sexo,iglesia_id').eq('activo',true),
+      supabase.from('participantes').select('id,nombre_completo,sexo,iglesia_id,tipo_participante').eq('activo',true),
       supabase.from('inscripciones').select('participante_id,ciclo_id,tipo_inscripcion,estado').in('tipo_inscripcion',['servidor','entrenante']).neq('estado','retirado'),
       supabase.from('iglesias').select('id,nombre,activa').order('nombre')
     ]);
@@ -738,12 +738,12 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
 
   return <section className="work-section">
     <button className="back-button" type="button" onClick={onBack}>← Volver a módulos</button>
-    <div className="section-heading"><div><p className="eyebrow">ALOJAMIENTO POR GRUPOS Y FAMILIAS</p><h2>Cabañas</h2><p className="work-intro">Registra los espacios disponibles, asigna grupos completos y acomoda manualmente a servidores en cabañas familiares.</p></div><span className="module-count">{cycleCabanas.length} cabañas</span></div>
+    <div className="section-heading"><div><p className="eyebrow">ALOJAMIENTO POR GRUPOS Y FAMILIAS</p><h2>Cabañas</h2><p className="work-intro">Registra los espacios disponibles, asigna grupos completos y aloja familias por habitación.</p></div><span className="module-count">{cycleCabanas.length} cabañas</span></div>
     {loading?<p className="empty-state">Cargando cabañas…</p>:<>
       {error&&<p className="auth-error" role="alert">{error}</p>}
       {notice&&<p className="field-hint" role="status">{notice}</p>}
       <div className="finance-toolbar"><label htmlFor="cabana-cycle">Año</label><select id="cabana-cycle" value={cycleId} onChange={e=>{setCycleId(e.target.value);onGlobalCycleChange?.(e.target.value);}}>{cycles.map(x=><option key={x.id} value={x.id}>{x.anio} · {x.estado}</option>)}</select><button className="text-button" type="button" onClick={loadData} disabled={saving}>Actualizar</button></div>
-      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article><article><span>Servidores en familiares</span><strong>{cycleFamilyAssignments.length}</strong></article><article><span>Niños alojados</span><strong>{children.filter(child=>child.ciclo_id===cycleId && child.cabana_id && child.activo!==false).length}</strong></article></div>
+      <div className="cabin-summary"><article><span>Grupos de estudio</span><strong>{cycleGroups.length}</strong></article><article><span>Grupos alojados</span><strong>{cycleAssignments.length}</strong></article><article><span>Por asignar</span><strong>{availableGroups.length}</strong></article><article><span>Integrantes en familiares</span><strong>{cycleFamilyAssignments.length}</strong></article><article><span>Niños alojados</span><strong>{children.filter(child=>child.ciclo_id===cycleId && child.cabana_id && child.activo!==false).length}</strong></article></div>
       {canEdit && selectedCycle?.estado!=='cerrado'&&<div className="cabin-forms">
         <form className="profile-card cabin-form" onSubmit={addCabana}><p className="eyebrow">REGISTRAR ESPACIO</p><h3>Nueva cabaña</h3>
           <label htmlFor="cabana-name">Nombre o número *</label><input id="cabana-name" value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Cabaña 1" required/>
