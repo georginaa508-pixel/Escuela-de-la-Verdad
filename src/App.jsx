@@ -929,7 +929,7 @@ function NinosAcompanantes({ onBack, globalCycleId, onGlobalCycleChange, canEdit
             <label className="child-cabin-assignment">Cabaña familiar<select aria-label={'Cabaña para '+child.nombre_completo} defaultValue={child.cabana_id||''} disabled={!canEdit||saving||child.activo===false||selectedCycle?.estado==='cerrado'}><option value="">Sin asignar</option>{cycleCabins.filter(cabin=>cabin.sexo==='FAM').map(cabin=><option key={cabin.id} value={cabin.id}>{cabin.nombre}</option>)}</select></label>
             <label className="child-cabin-assignment">Habitación<select aria-label={'Habitación para '+child.nombre_completo} defaultValue={child.habitacion||''} disabled={!canEdit||saving||child.activo===false||selectedCycle?.estado==='cerrado'}><option value="">Seleccionar</option>{[1,2,3,4,5].map(room=><option key={room} value={room}>Habitación {room} · {childRoomCapacity(room)} personas</option>)}</select></label>
             {canEdit&&<button className="text-button" type="button" onClick={event=>{const fields=event.currentTarget.parentElement.querySelectorAll('select');updateChildCabin(child,fields[0].value,fields[1].value);}} disabled={saving||child.activo===false||selectedCycle?.estado==='cerrado'}>Guardar alojamiento</button>}
-            {canEdit&&<button className="text-button" type="button" onClick={()=>toggleChild(child)} disabled={saving||selectedCycle?.estado==='cerrado'}>{child.activo===false?'Restaurar':'Retirar'}</button>
+            {canEdit&&<button className="text-button" type="button" onClick={()=>toggleChild(child)} disabled={saving||selectedCycle?.estado==='cerrado'}>{child.activo===false?'Restaurar':'Retirar'}</button>}
           </div>
         </article>)}
       </div>
