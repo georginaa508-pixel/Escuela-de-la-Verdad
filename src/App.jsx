@@ -1524,6 +1524,7 @@ export default function App() {
       setEnrollmentLevels([]);
       setEnrollments([]);
     } else {
+      setChurches((churchData ?? []).filter((church) => church.activa));
       const churchesById = new Map((churchData ?? []).map((church) => [church.id, church.nombre]));
       const participantsWithChurch = (participantData ?? []).map((participant) => ({
         ...participant,
