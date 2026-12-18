@@ -1548,7 +1548,7 @@ export default function App() {
           codigo: participant?.codigo || '',
           iglesia: participant?.iglesia || '',
           anio: cycle?.anio ?? null,
-          nivel: level?.nombre || 'Nivel no disponible',
+          nivel: level?.nombre || (['servidor', 'entrenante'].includes(enrollment.tipo_inscripcion) && !enrollment.nivel_id ? 'Comodín' : 'Nivel no disponible'),
           numeroNivel: level?.numero ?? null,
           diasAsistencia: (daysByEnrollment.get(enrollment.id) || []).sort((a, b) => a.fecha.localeCompare(b.fecha)),
         };
