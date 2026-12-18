@@ -582,6 +582,8 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   const [children, setChildren] = useState([]);
   const [familyAssignments, setFamilyAssignments] = useState([]);
   const [participants, setParticipants] = useState([]);
+  const [churches, setChurches] = useState([]);
+  const [familyLocality, setFamilyLocality] = useState('');
   const [serverEnrollments, setServerEnrollments] = useState([]);
   const [cycleId, setCycleId] = useState('');
   const [name, setName] = useState('');
@@ -600,17 +602,18 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   async function loadData() {
     setLoading(true);
     setError('');
-    const [cycleResult, cabinResult, groupResult, assignmentResult, childrenResult, familyResult, peopleResult, enrollmentResult] = await Promise.all([
+    const [cycleResult, cabinResult, groupResult, assignmentResult, childrenResult, familyResult, peopleResult, enrollmentResult, churchResult] = await Promise.all([
       supabase.from('ciclos_escolares').select('id,anio,estado').order('anio',{ascending:false}),
       supabase.from('cabanas').select('*').order('sexo').order('nombre'),
       supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
       supabase.from('cabana_grupos').select('id,ciclo_id,cabana_id,grupo_id'),
       supabase.from('ninos_acompanantes').select('id,ciclo_id,nombre_completo,edad,sexo,cabana_id,activo').eq('activo',true),
       supabase.from('cabana_servidores').select('*'),
-      supabase.from('participantes').select('id,nombre_completo,sexo').eq('activo',true),
-      supabase.from('inscripciones').select('participante_id,ciclo_id,tipo_inscripcion,estado').in('tipo_inscripcion',['servidor','entrenante']).neq('estado','retirado')
+      supabase.from('participantes').select('id,nombre_completo,sexo,iglesia_id').eq('activo',true),
+      supabase.from('inscripciones').select('participante_id,ciclo_id,tipo_inscripcion,estado').in('tipo_inscripcion',['servidor','entrenante']).neq('estado','retirado'),
+      supabase.from('iglesias').select('id,nombre,activa').order('nombre')
     ]);
-    const failed = [cycleResult,cabinResult,groupResult,assignmentResult,childrenResult,familyResult,peopleResult,enrollmentResult].find(x=>x.error);
+    const failed = [cycleResult,cabinResult,groupResult,assignmentResult,childrenResult,familyResult,peopleResult,enrollmentResult,churchResult].find(x=>x.error);
     if (failed) setError('No se pudo cargar el módulo de cabañas. Verifica los permisos y vuelve a actualizar.');
     else {
       setCycles(cycleResult.data||[]);
@@ -620,6 +623,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
       setChildren(childrenResult.data||[]);
       setFamilyAssignments(familyResult.data||[]);
       setParticipants(peopleResult.data||[]);
+      setChurches(churchResult.data||[]);
       setServerEnrollments(enrollmentResult.data||[]);
       const current = (cycleResult.data||[]).find(x=>x.anio===2026) || (cycleResult.data||[])[0];
       setCycleId(old=>globalCycleId||old||current?.id||'');
@@ -635,8 +639,11 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   const cycleFamilyAssignments = familyAssignments.filter(x=>x.ciclo_id===cycleId);
   const cycleServerOptions = serverEnrollments.filter(x=>x.ciclo_id===cycleId).map(enrollment=>{
     const person=participants.find(p=>p.id===enrollment.participante_id);
-    return person?{...person,tipo_integrante:enrollment.tipo_inscripcion}:null;
+    const church=person?churches.find(item=>item.id===person.iglesia_id):null;
+    return person?{...person,localidad:church?.nombre||'Sin localidad',tipo_integrante:enrollment.tipo_inscripcion}:null;
   }).filter((person,index,list)=>person && list.findIndex(x=>x?.id===person.id)===index && !cycleFamilyAssignments.some(a=>a.participante_id===person.id));
+  const familyLocalities = [...new Set(cycleServerOptions.map(person=>person.localidad))].sort((a,b)=>a.localeCompare(b,'es'));
+  const filteredFamilyOptions = cycleServerOptions.filter(person=>!familyLocality||person.localidad===familyLocality);
   const assignedGroups = new Set(cycleAssignments.map(x=>x.grupo_id));
   const groupSize = group => (group.grupo_estudio_integrantes||[]).length;
   const assignedTo = cabana => cycleAssignments.filter(x=>x.cabana_id===cabana.id).map(x=>groups.find(g=>g.id===x.grupo_id)).filter(Boolean);
@@ -758,7 +765,8 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
         </form>
         <form className="profile-card cabin-form cabin-family-form" onSubmit={assignFamilyServer}><p className="eyebrow">ASIGNACIÓN MANUAL</p><h3>Cabaña familiar</h3>
           <label htmlFor="cabana-family-select">Cabaña familiar *</label><select id="cabana-family-select" value={selectedFamilyCabana} onChange={e=>setSelectedFamilyCabana(e.target.value)} required><option value="">Seleccionar cabaña familiar</option>{cycleCabanas.filter(c=>c.sexo==='FAM').map(c=><option key={c.id} value={c.id}>{c.nombre} · {occupancy(c)}/{c.capacidad} lugares</option>)}</select>
-          <label htmlFor="cabana-server-select">Servidor o entrenante *</label><select id="cabana-server-select" value={selectedServer} onChange={e=>setSelectedServer(e.target.value)} required><option value="">Seleccionar participante</option>{cycleServerOptions.map(person=><option key={person.id} value={person.id}>{person.nombre_completo} · {person.tipo_integrante==='entrenante'?'Entrenante':'Servidor'}</option>)}</select>
+          <label htmlFor="cabana-family-locality">Filtrar por localidad</label><select id="cabana-family-locality" value={familyLocality} onChange={e=>{setFamilyLocality(e.target.value);setSelectedServer('');}}><option value="">Todas las localidades</option>{familyLocalities.map(locality=><option key={locality} value={locality}>{locality}</option>)}</select>
+          <label htmlFor="cabana-server-select">Servidor o entrenante *</label><select id="cabana-server-select" value={selectedServer} onChange={e=>setSelectedServer(e.target.value)} required><option value="">Seleccionar participante</option>{filteredFamilyOptions.map(person=><option key={person.id} value={person.id}>{person.nombre_completo} · {person.localidad} · {person.tipo_integrante==='entrenante'?'Entrenante':'Servidor'}</option>)}</select>
           <p className="field-hint">Asigna al esposo y a la esposa por separado a esta misma cabaña. Cada servidor dejará de contarse en su grupo de estudio; al retirarlo, recuperará su grupo original.</p>
           <button className="primary-button" type="submit" disabled={saving||!selectedFamilyCabana||!selectedServer}>Asignar servidor</button>
         </form>
