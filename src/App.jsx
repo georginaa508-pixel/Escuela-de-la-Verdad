@@ -2176,8 +2176,7 @@ export default function App() {
       return { id: item.id, room: item.habitacion, name: item.nombre_integrante || person?.nombre_completo || 'Participante', detail: `${formatParticipantType(item.tipo_integrante || person?.tipo_participante)} · ${church?.nombre || 'Sin iglesia'}`, count: 1, kind: 'person', sex: person?.sexo || '' };
     });
     const childRows = reportCabanaChildren.filter((item) => item.ciclo_id === reportCycleId && item.cabana_id === cabana.id && item.activo).map((item) => {
-      const church = reportChurches.find((entry) => entry.id === item.iglesia_id);
-      return { id: item.id, room: item.habitacion, name: item.nombre_completo, detail: `Niños · ${item.edad} años · ${item.sexo === 'F' ? 'Niña' : item.sexo === 'M' ? 'Niño' : 'Sin sexo'} · ${church?.nombre || 'Sin iglesia'} · Responsable: ${item.responsable_nombre || '—'}`, count: 1, kind: 'child', sex: item.sexo || '', age: Number(item.edad) || 0 };
+      return { id: item.id, room: item.habitacion, name: item.nombre_completo, detail: `${item.edad} años`, count: 1, kind: 'child', sex: item.sexo || '', age: Number(item.edad) || 0 };
     });
     const rows = [...groupRows, ...peopleRows, ...childRows].sort((a,b) => {
       const roomA = a.room || 0; const roomB = b.room || 0;
@@ -2189,7 +2188,20 @@ export default function App() {
       if (a.kind === 'child' && b.kind === 'child') return (b.age || 0) - (a.age || 0) || a.name.localeCompare(b.name, 'es');
       return a.name.localeCompare(b.name, 'es');
     });
-    return { cabana, rows, occupied: rows.reduce((total, row) => total + row.count, 0) };
+    const roomMap = new Map();
+    rows.forEach((row) => {
+      const roomKey = row.room == null ? (row.kind === 'group' ? 'groups' : 'unassigned') : String(row.room);
+      if (!roomMap.has(roomKey)) roomMap.set(roomKey, { key: roomKey, label: roomKey === 'groups' ? 'Grupos de estudio' : roomKey === 'unassigned' ? 'Sin habitación' : `Habitación ${roomKey}`, rows: [] });
+      roomMap.get(roomKey).rows.push(row);
+    });
+    const roomSections = [...roomMap.values()].sort((a,b) => {
+      if (a.key === 'groups') return 1;
+      if (b.key === 'groups') return -1;
+      if (a.key === 'unassigned') return 1;
+      if (b.key === 'unassigned') return -1;
+      return Number(a.key) - Number(b.key);
+    });
+    return { cabana, rows, roomSections, occupied: rows.reduce((total, row) => total + row.count, 0) };
   });
   const reportCycleEnrollments = reportEnrollments.filter((item) => item.ciclo_id === reportCycleId);
   const reportEnrollmentByParticipant = new Map(reportCycleEnrollments.map((item) => [item.participante_id, item]));
@@ -3131,19 +3143,22 @@ export default function App() {
                 <div><p className="eyebrow">DISTRIBUCIÓN DE ALOJAMIENTO · {reportCycle?.anio} · {reportCabanaSections.length} cabañas</p><p className="field-hint">Asignaciones por cabaña y habitación. Se incluyen grupos completos, participantes y niños acompañantes.</p></div>
                 {reportPreviewButtons('report-cabanas', 'Reporte de cabañas')}
               </div>
-              {reportCabanaSections.length === 0 ? <p className="empty-state">No hay cabañas registradas para este año.</p> : reportCabanaSections.map(({ cabana, rows, occupied }) => (
+              {reportCabanaSections.length === 0 ? <p className="empty-state">No hay cabañas registradas para este año.</p> : reportCabanaSections.map(({ cabana, rows, roomSections, occupied }) => (
                 <section className="report-cabana-block" key={cabana.id}>
                   <div className="report-breakdown-heading">
                     <div><strong>{cabana.nombre}</strong><p className="field-hint">Ocupación: {occupied}{cabana.capacidad ? ` / ${cabana.capacidad}` : ''} · {rows.length} asignaciones</p></div>
                   </div>
-                  {rows.length === 0 ? <p className="empty-state">Sin personas ni grupos asignados.</p> : (
-                    <div className="report-table-scroll" tabIndex="0" aria-label={`Asignaciones de ${cabana.nombre}`}>
-                      <table className="report-data-table">
-                        <thead><tr><th>Habitación</th><th>Grupo / Persona</th><th>Detalle</th></tr></thead>
-                        <tbody>{rows.map((row) => <tr key={row.id}><td>{row.room ? `Habitación ${row.room}` : row.kind === 'group' ? 'Cabaña de grupo' : 'Sin habitación'}</td><td><strong>{row.name}</strong></td><td>{row.detail}</td></tr>)}</tbody>
-                      </table>
-                    </div>
-                  )}
+                  {roomSections.length === 0 ? <p className="empty-state">Sin personas ni grupos asignados.</p> : roomSections.map((roomSection) => (
+                    <section className="report-cabana-room" key={roomSection.key}>
+                      <h4>{roomSection.label}</h4>
+                      <div className="report-table-scroll" tabIndex="0" aria-label={`${roomSection.label} de ${cabana.nombre}`}>
+                        <table className="report-data-table">
+                          <thead><tr><th>Grupo / Persona</th><th>Detalle</th></tr></thead>
+                          <tbody>{roomSection.rows.map((row) => <tr key={row.id}><td><strong>{row.name}</strong></td><td>{row.detail}</td></tr>)}</tbody>
+                        </table>
+                      </div>
+                    </section>
+                  ))}
                 </section>
               ))}
             </section>
