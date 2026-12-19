@@ -710,7 +710,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
     setSaving(true);setError('');setNotice('');
     const rows=people.map(person=>({ciclo_id:cycleId,cabana_id:cabin.id,participante_id:person.id,grupo_id:null,nombre_integrante:person.nombre_completo,tipo_integrante:person.tipo_participante||'participante',habitacion:room}));
     const inserted=await supabase.from('cabana_servidores').insert(rows);
-    if(inserted.error){setError(inserted.error.code==='23505'?'Uno o más integrantes ya tienen una asignación de alojamiento. Actualiza la lista y verifica la familia.':'No se pudo asignar la familia. Verifica los datos e inténtalo de nuevo.');setSaving(false);return;}
+    if(inserted.error){setError(inserted.error.code==='23505'?'Uno o más integrantes ya tienen una asignación de alojamiento. Actualiza la lista y verifica la familia.':`No se pudo asignar la familia: ${inserted.error.message||'error desconocido de la base de datos'}`);setSaving(false);return;}
     setSelectedFamilyMembers([]);setSelectedFamilyRoom('');setNotice(`Familia asignada a la habitación ${room}. Sus grupos de estudio permanecen intactos.`);await loadData();setSaving(false);
   }
   async function removeFamilyServer(item) {
