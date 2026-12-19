@@ -609,7 +609,7 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
       supabase.from('cabanas').select('*').order('sexo').order('nombre'),
       supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero'),
       supabase.from('cabana_grupos').select('id,ciclo_id,cabana_id,grupo_id'),
-      supabase.from('ninos_acompanantes').select('id,ciclo_id,nombre_completo,edad,sexo,cabana_id,activo').eq('activo',true),
+      supabase.from('ninos_acompanantes').select('id,ciclo_id,nombre_completo,edad,sexo,cabana_id,habitacion,activo').eq('activo',true),
       supabase.from('cabana_servidores').select('*'),
       supabase.from('participantes').select('id,nombre_completo,sexo,iglesia_id,tipo_participante').eq('activo',true),
       supabase.from('inscripciones').select('participante_id,ciclo_id,tipo_inscripcion,estado').neq('estado','retirado'),
