@@ -1322,6 +1322,10 @@ export default function App() {
   const [reportPayments, setReportPayments] = useState([]);
   const [reportMovements, setReportMovements] = useState([]);
   const [reportStudyGroups, setReportStudyGroups] = useState([]);
+  const [reportCabanas, setReportCabanas] = useState([]);
+  const [reportCabanaGroups, setReportCabanaGroups] = useState([]);
+  const [reportCabanaPeople, setReportCabanaPeople] = useState([]);
+  const [reportCabanaChildren, setReportCabanaChildren] = useState([]);
 
 
   useEffect(() => {
@@ -2111,6 +2115,10 @@ export default function App() {
       { data: payments, error: paymentsError },
       { data: movements, error: movementsError },
       { data: studyGroups, error: studyGroupsError },
+      { data: cabanas, error: cabanasError },
+      { data: cabanaGroups, error: cabanaGroupsError },
+      { data: cabanaPeople, error: cabanaPeopleError },
+      { data: cabanaChildren, error: cabanaChildrenError },
     ] = await Promise.all([
       supabase.from('ciclos_escolares').select('id, anio, estado').order('anio', { ascending: false }),
       supabase.from('participantes').select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, correo_registro, correo_contacto, escolaridad_formulario, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at'),
@@ -2121,8 +2129,12 @@ export default function App() {
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, mora, fecha_pago'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha'),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero') : Promise.resolve({ data: [], error: null }),
+      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('cabanas').select('id,ciclo_id,nombre,sexo,capacidad,notas').order('nombre') : Promise.resolve({ data: [], error: null }),
+      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('cabana_grupos').select('id,ciclo_id,cabana_id,grupo_id') : Promise.resolve({ data: [], error: null }),
+      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('cabana_servidores').select('id,ciclo_id,cabana_id,participante_id,grupo_id,nombre_integrante,tipo_integrante,habitacion') : Promise.resolve({ data: [], error: null }),
+      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('ninos_acompanantes').select('id,ciclo_id,nombre_completo,edad,sexo,iglesia_id,responsable_nombre,cabana_id,habitacion,activo').eq('activo',true) : Promise.resolve({ data: [], error: null }),
     ]);
-    if (cyclesError || participantsError || churchesError || levelsError || enrollmentsError || (profile?.rol !== 'consulta' && (feesError || paymentsError || movementsError)) || studyGroupsError) {
+    if (cyclesError || participantsError || churchesError || levelsError || enrollmentsError || (profile?.rol !== 'consulta' && (feesError || paymentsError || movementsError)) || studyGroupsError || cabanasError || cabanaGroupsError || cabanaPeopleError || cabanaChildrenError) {
       setReportError('No se pudieron cargar todos los datos para los reportes. Verifica los permisos de acceso e inténtalo nuevamente.');
     } else {
       setReportCycles(cycles || []);
@@ -2135,6 +2147,10 @@ export default function App() {
       setReportPayments(payments || []);
       setReportMovements(movements || []);
       setReportStudyGroups(studyGroups || []);
+      setReportCabanas(cabanas || []);
+      setReportCabanaGroups(cabanaGroups || []);
+      setReportCabanaPeople(cabanaPeople || []);
+      setReportCabanaChildren(cabanaChildren || []);
     }
     setReportLoading(false);
   }
@@ -2145,6 +2161,24 @@ export default function App() {
 
   const reportCycle = reportCycles.find((cycle) => cycle.id === reportCycleId);
   const reportCycleStudyGroups = reportStudyGroups.filter((group) => group.ciclo_id === reportCycleId).sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
+  const reportCabanaSections = reportCabanas.filter((cabana) => cabana.ciclo_id === reportCycleId).map((cabana) => {
+    const groupRows = reportCabanaGroups.filter((item) => item.ciclo_id === reportCycleId && item.cabana_id === cabana.id).map((assignment) => {
+      const group = reportCycleStudyGroups.find((item) => item.id === assignment.grupo_id);
+      const members = group?.grupo_estudio_integrantes || [];
+      return { id: assignment.id, room: null, name: group ? `${group.nombre} · Nivel ${group.nivel_numero} · ${group.nivel_nombre}` : 'Grupo asignado', detail: members.map((member) => member.nombre_integrante).join(', ') || 'Sin integrantes registrados', count: members.length, kind: 'group' };
+    });
+    const peopleRows = reportCabanaPeople.filter((item) => item.ciclo_id === reportCycleId && item.cabana_id === cabana.id).map((item) => {
+      const person = reportParticipants.find((entry) => entry.id === item.participante_id);
+      const church = reportChurches.find((entry) => entry.id === person?.iglesia_id);
+      return { id: item.id, room: item.habitacion, name: item.nombre_integrante || person?.nombre_completo || 'Participante', detail: `${formatParticipantType(item.tipo_integrante || person?.tipo_participante)} · ${church?.nombre || 'Sin iglesia'}`, count: 1, kind: 'person' };
+    });
+    const childRows = reportCabanaChildren.filter((item) => item.ciclo_id === reportCycleId && item.cabana_id === cabana.id && item.activo).map((item) => {
+      const church = reportChurches.find((entry) => entry.id === item.iglesia_id);
+      return { id: item.id, room: item.habitacion, name: item.nombre_completo, detail: `Niños · ${item.edad} años · ${item.sexo === 'F' ? 'Niña' : item.sexo === 'M' ? 'Niño' : 'Sin sexo'} · ${church?.nombre || 'Sin iglesia'} · Responsable: ${item.responsable_nombre || '—'}`, count: 1, kind: 'child' };
+    });
+    const rows = [...groupRows, ...peopleRows, ...childRows].sort((a,b) => (a.room || 0)-(b.room || 0) || a.name.localeCompare(b.name, 'es'));
+    return { cabana, rows, occupied: rows.reduce((total, row) => total + row.count, 0) };
+  });
   const reportCycleEnrollments = reportEnrollments.filter((item) => item.ciclo_id === reportCycleId);
   const reportEnrollmentByParticipant = new Map(reportCycleEnrollments.map((item) => [item.participante_id, item]));
   const reportActiveParticipants = reportParticipants.filter((item) => item.activo !== false && reportEnrollmentByParticipant.has(item.id));
@@ -3051,6 +3085,7 @@ export default function App() {
                     { id: 'iglesias', label: 'Iglesias por localidad', detail: 'Distribución de participantes' },
                     { id: 'niveles', label: 'Niveles', detail: 'Inscripciones e integrantes por nivel' },
                     { id: 'grupos', label: 'Grupos de estudio', detail: 'Integrantes por nivel y grupo' },
+                    { id: 'cabanas', label: 'Cabañas', detail: 'Personas, grupos y habitaciones asignadas' },
                     { id: 'dietas', label: 'Dietas y restricciones', detail: 'Información para cocina' },
                     { id: 'asiste_como', label: 'Asiste como', detail: 'Distribución por tipo de participante' },
                     { id: 'sexo', label: 'Sexo', detail: 'Distribución general de participantes' },
@@ -3068,16 +3103,39 @@ export default function App() {
               </div>
             ) : (
               <div className="report-selected-bar">
-                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', jovenes_libro_sexo: 'Jóvenes por libro y sexo', servidores_sexo: 'Servidores por sexo', jovenes_libro_localidad: 'Jóvenes por libro y localidad', libros_necesarios: 'Libros necesarios por nivel', finanzas: 'Finanzas' })[selectedReport]}</strong>
+                <strong>{({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', cabanas: 'Cabañas', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', jovenes_libro_sexo: 'Jóvenes por libro y sexo', servidores_sexo: 'Servidores por sexo', jovenes_libro_localidad: 'Jóvenes por libro y localidad', libros_necesarios: 'Libros necesarios por nivel', finanzas: 'Finanzas' })[selectedReport]}</strong>
                 <div className="report-selected-actions">
                   <button className="text-button" type="button" onClick={() => { setSelectedReport(''); setReportBreakdown({ type: '', id: '' }); }}>← Volver a reportes</button>
-                  <button className="primary-button" type="button" onClick={() => openReportPreview('report-selected-print', ({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', jovenes_libro_sexo: 'Jóvenes por libro y sexo', servidores_sexo: 'Servidores por sexo', jovenes_libro_localidad: 'Jóvenes por libro y localidad', libros_necesarios: 'Libros necesarios por nivel', finanzas: 'Finanzas' })[selectedReport], true)} disabled={reportLoading || !reportCycleId}>Imprimir</button>
+                  <button className="primary-button" type="button" onClick={() => openReportPreview('report-selected-print', ({ participantes: 'Participantes', iglesias: 'Iglesias por localidad', niveles: 'Niveles', grupos: 'Grupos de estudio', cabanas: 'Cabañas', dietas: 'Dietas y restricciones', asiste_como: 'Asiste como', sexo: 'Sexo', jovenes_libro_sexo: 'Jóvenes por libro y sexo', servidores_sexo: 'Servidores por sexo', jovenes_libro_localidad: 'Jóvenes por libro y localidad', libros_necesarios: 'Libros necesarios por nivel', finanzas: 'Finanzas' })[selectedReport], true)} disabled={reportLoading || !reportCycleId}>Imprimir</button>
                 </div>
               </div>
             )}
           </div>
           {!selectedReport && <p className="empty-state">Selecciona uno de los reportes para visualizar únicamente ese reporte.</p>}
           <div id="report-selected-print">
+          {selectedReport === 'cabanas' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
+            <section id="report-cabanas" className="profile-card finance-records report-print-area">
+              <div className="report-breakdown-heading">
+                <div><p className="eyebrow">DISTRIBUCIÓN DE ALOJAMIENTO · {reportCycle?.anio} · {reportCabanaSections.length} cabañas</p><p className="field-hint">Asignaciones por cabaña y habitación. Se incluyen grupos completos, participantes y niños acompañantes.</p></div>
+                {reportPreviewButtons('report-cabanas', 'Reporte de cabañas')}
+              </div>
+              {reportCabanaSections.length === 0 ? <p className="empty-state">No hay cabañas registradas para este año.</p> : reportCabanaSections.map(({ cabana, rows, occupied }) => (
+                <section className="report-cabana-block" key={cabana.id}>
+                  <div className="report-breakdown-heading">
+                    <div><strong>{cabana.nombre}</strong><p className="field-hint">Ocupación: {occupied}{cabana.capacidad ? ` / ${cabana.capacidad}` : ''} · {rows.length} asignaciones</p></div>
+                  </div>
+                  {rows.length === 0 ? <p className="empty-state">Sin personas ni grupos asignados.</p> : (
+                    <div className="report-table-scroll" tabIndex="0" aria-label={`Asignaciones de ${cabana.nombre}`}>
+                      <table className="report-data-table">
+                        <thead><tr><th>Habitación</th><th>Grupo / Persona</th><th>Detalle</th></tr></thead>
+                        <tbody>{rows.map((row) => <tr key={row.id}><td>{row.room ? `Habitación ${row.room}` : row.kind === 'group' ? 'Cabaña de grupo' : 'Sin habitación'}</td><td><strong>{row.name}</strong></td><td>{row.detail}</td></tr>)}</tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              ))}
+            </section>
+          )}
           {selectedReport === 'participantes' && ['coordinacion_general', 'consulta'].includes(profile?.rol) && reportCycleId && (
             <section id="report-participantes" className="profile-card finance-records report-print-area">
               <div className="report-breakdown-heading"><p className="eyebrow">LISTADO DE INSCRITOS</p>{reportPreviewButtons('report-participantes', 'Listado de participantes')}</div>
