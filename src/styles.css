@@ -1690,3 +1690,18 @@ html {
     word-break: normal;
   }
 }
+
+
+/* Separa visualmente el nombre de habitación de su capacidad. */
+.family-room-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.family-room-heading > span {
+  margin-left: auto;
+  padding-left: 12px;
+  white-space: nowrap;
+  text-align: right;
+}
