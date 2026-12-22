@@ -3371,7 +3371,7 @@ export default function App() {
                   )}
                 </section>}
                 {selectedReport === 'libros_necesarios' && <section id="report-libros-necesarios" className="profile-card finance-records report-print-area">
-                  <div className="report-breakdown-heading"><div><p className="eyebrow">LIBROS NECESARIOS POR NIVEL · {reportBooksNeededTotal}</p><p className="field-hint">Año {reportCycle?.anio}. Cuenta participantes activos inscritos que marcaron «Sí» en necesita libro: jóvenes, servidores y entrenantes.</p></div>{reportPreviewButtons('report-libros-necesarios', 'Libros necesarios por nivel')}</div>
+                  <div className="report-breakdown-heading"><div><p className="eyebrow">LIBROS NECESARIOS POR NIVEL · {reportBooksNeededTotal}</p><p className="field-hint">Año {reportCycle?.anio}. Cuenta jóvenes y entrenantes inscritos según su nivel; no incluye servidores, cocina ni mensajeros.</p></div>{reportPreviewButtons('report-libros-necesarios', 'Libros necesarios por nivel')}</div>
                   <div className="report-summary-scroll">
                     {reportBooksNeededByLevel.map((row) => <article className="finance-record-row" key={row.nivel}><strong>{row.nivel}</strong><strong>{row.cantidad}</strong></article>)}
                     {reportBooksNeededWithoutLevel > 0 && <article className="finance-record-row"><strong>Sin nivel asignado</strong><strong>{reportBooksNeededWithoutLevel}</strong></article>}
@@ -3886,7 +3886,7 @@ export default function App() {
                 <article className="profile-card">
                   <p className="eyebrow">INFORMACIÓN PARA LA ESCUELA</p>
                   <dl>
-                    <div><dt>Necesita libro</dt><dd>{selectedParticipant.necesita_libro ? 'Sí' : 'No'}</dd></div>
+                    <div><dt>Necesita libro</dt><dd>{['joven', 'entrenante'].includes(selectedParticipant.tipo_participante) ? 'Sí' : 'No'}</dd></div>
                     <div><dt>Dieta especial por salud</dt><dd>{selectedParticipant.dieta_especial || 'Ninguna registrada'}</dd></div>
                     <div><dt>Formulario de directrices</dt><dd>{selectedParticipant.formulario_directrices_firmado ? 'Firmado' : 'Pendiente'}</dd></div>
                   </dl>
