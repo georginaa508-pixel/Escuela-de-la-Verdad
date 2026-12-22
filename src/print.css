@@ -1,0 +1,70 @@
+/* Configuración uniforme de impresión de reportes */
+@page {
+  size: letter portrait;
+  margin: 0.5in;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page-shell,
+  .app-layout,
+  .app-main-content,
+  .work-section {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .back-button,
+  .report-preview-actions,
+  .report-picker,
+  .report-change-button,
+  .no-print,
+  button {
+    display: none !important;
+  }
+
+  .report-breakdown-card,
+  .report-breakdown-group,
+  .study-groups-report-pair,
+  .profile-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .report-table-scroll,
+  .report-table-inner,
+  .report-filtered-list-scroll,
+  .report-summary-scroll,
+  .visitor-report-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .report-data-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 9pt !important;
+  }
+
+  .report-data-table th,
+  .report-data-table td {
+    padding: 3pt 4pt !important;
+  }
+}
