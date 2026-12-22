@@ -2288,17 +2288,17 @@ export default function App() {
     sinDato: totals.sinDato + row.sinDato,
     total: totals.total + row.total,
   }), { hermanas: 0, hermanos: 0, sinDato: 0, total: 0 });
+  // Libros necesarios: todos los jóvenes y entrenantes inscritos con nivel asignado.
+  // Los servidores, cocina y mensajeros no se incluyen en este cálculo.
   const reportBooksNeededByLevel = reportLevels.map((level) => ({
     nivel: formatLevelName(level.nombre),
     cantidad: reportActiveParticipants.filter((person) =>
-      person.necesita_libro === true &&
-      ['joven', 'servidor', 'entrenante'].includes(person.tipo_participante) &&
+      ['joven', 'entrenante'].includes(person.tipo_participante) &&
       reportEnrollmentByParticipant.get(person.id)?.nivel_id === level.id
     ).length,
   }));
   const reportBooksNeededWithoutLevel = reportActiveParticipants.filter((person) =>
-    person.necesita_libro === true &&
-    ['joven', 'servidor', 'entrenante'].includes(person.tipo_participante) &&
+    ['joven', 'entrenante'].includes(person.tipo_participante) &&
     !reportEnrollmentByParticipant.get(person.id)?.nivel_id
   ).length;
   const reportBooksNeededTotal = reportBooksNeededByLevel.reduce((total, row) => total + row.cantidad, 0) + reportBooksNeededWithoutLevel;
