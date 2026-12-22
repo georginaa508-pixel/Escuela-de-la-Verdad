@@ -3834,12 +3834,8 @@ export default function App() {
                       <input id="edit-participant-phone" type="tel" value={selectedParticipant.telefono || ''} maxLength={30} onChange={(event) => setSelectedParticipant({ ...selectedParticipant, telefono: event.target.value })} />
                     </div>
                     <div className="participant-field">
-                      <label htmlFor="edit-participant-email">Email</label>
+                      <label htmlFor="edit-participant-email">E-mail</label>
                       <input id="edit-participant-email" type="email" value={selectedParticipant.correo_registro || ''} maxLength={180} onChange={(event) => setSelectedParticipant({ ...selectedParticipant, correo_registro: event.target.value })} />
-                    </div>
-                    <div className="participant-field">
-                      <label htmlFor="edit-participant-contact-email">Correo de contacto</label>
-                      <input id="edit-participant-contact-email" type="email" value={selectedParticipant.correo_contacto || ''} maxLength={180} onChange={(event) => setSelectedParticipant({ ...selectedParticipant, correo_contacto: event.target.value })} />
                     </div>
                     {['joven', 'servidor', 'entrenante'].includes(selectedParticipant.tipo_participante) && (
                       <div className="participant-field">
@@ -3880,8 +3876,7 @@ export default function App() {
                     {!['mensajero', 'cocina'].includes(selectedParticipant.tipo_participante) && <div><dt>Año escolar (último completado)</dt><dd>{selectedParticipant.anio_escolar || 'No registrado'}</dd></div>}
                     {selectedParticipant.tipo_participante === 'entrenante' && <div><dt>Semestre</dt><dd>{selectedParticipant.semestre ? `${selectedParticipant.semestre} Semestre` : 'No registrado'}</dd></div>}
                     <div><dt>Teléfono</dt><dd>{selectedParticipant.telefono || 'No registrado'}</dd></div>
-                    <div><dt>Email</dt><dd>{selectedParticipant.correo_registro || 'No registrado'}</dd></div>
-                    <div><dt>Correo de contacto</dt><dd>{selectedParticipant.correo_contacto || 'No registrado'}</dd></div>
+                    <div><dt>E-mail</dt><dd>{selectedParticipant.correo_registro || 'No registrado'}</dd></div>
                     <div><dt>Escolaridad según formulario</dt><dd>{selectedParticipant.escolaridad_formulario || 'No registrada'}</dd></div>
                   </dl>
                 </article>
