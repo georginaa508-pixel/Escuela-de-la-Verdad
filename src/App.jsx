@@ -2131,7 +2131,7 @@ export default function App() {
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('cuotas_inscripcion').select('id, inscripcion_id, monto_final'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, mora, fecha_pago'),
       profile?.rol === 'consulta' ? Promise.resolve({ data: [], error: null }) : supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha'),
-      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero') : Promise.resolve({ data: [], error: null }),
+      ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('grupos_estudio').select('id,ciclo_id,nivel_numero,nivel_nombre,sexo,nombre,numero,historico,grupo_estudio_integrantes(id,participante_id,nombre_integrante,tipo_integrante)').order('nivel_numero').order('sexo').order('numero') : Promise.resolve({ data: [], error: null }),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('cabanas').select('id,ciclo_id,nombre,sexo,capacidad,notas').order('nombre') : Promise.resolve({ data: [], error: null }),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('cabana_grupos').select('id,ciclo_id,cabana_id,grupo_id') : Promise.resolve({ data: [], error: null }),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('cabana_servidores').select('id,ciclo_id,cabana_id,participante_id,grupo_id,nombre_integrante,tipo_integrante,habitacion') : Promise.resolve({ data: [], error: null }),
@@ -3325,7 +3325,16 @@ export default function App() {
                               return members.length ? <section className="study-groups-report-item" key={sex}>
                                 <div><strong>{sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</strong><span>{group.nombre}{group?.historico ? ' · Histórico' : ''}</span></div>
                                 <small>{members.length} integrantes</small>
-                                <div className="study-group-member-list">{members.map(member => <div key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante)})</span></div>)}</div>
+                                <div className="study-group-member-grid">{members.map(member => {
+                                  const person = reportParticipants.find(item => item.id === member.participante_id);
+                                  const church = reportChurches.find(item => item.id === person?.iglesia_id);
+                                  const grade = person?.anio_escolar || person?.escolaridad_formulario || 'No registrado';
+                                  return <div className="study-group-member-card" key={member.id}>
+                                    <strong>{person?.nombre_completo || member.nombre_integrante}</strong>
+                                    <span><b>Iglesia:</b> {church?.nombre || 'Sin iglesia registrada'}</span>
+                                    <span><b>Grado escolar:</b> {grade}</span>
+                                  </div>;
+                                })}</div>
                               </section> : <div className="study-groups-report-item study-groups-report-item-empty" key={sex} aria-hidden="true"></div>;
                             })}
                           </div>
