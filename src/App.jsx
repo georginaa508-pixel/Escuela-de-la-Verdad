@@ -3327,7 +3327,11 @@ export default function App() {
                 {selectedReport === 'grupos' && <section id="report-grupos" className="profile-card finance-records groups-print-area">
                   <div className="report-breakdown-heading">
                     <div><p className="eyebrow">GRUPOS DE ESTUDIO · {reportCycle?.anio}</p><p className="field-hint">{reportCycleStudyGroups.filter(g=>(g.grupo_estudio_integrantes||[]).length>0).length} grupos · {reportCycleStudyGroups.reduce((sum,g)=>sum+(g.grupo_estudio_integrantes||[]).length,0)} integrantes</p></div>
-                    <div className="report-preview-actions">{reportPreviewButtons('report-grupos', 'Grupos de estudio').props.children}<button className="text-button" type="button" onClick={openStudyGroupDeliveryPreview}>Listado para servidores</button></div>
+                    <div className="report-preview-actions">
+                      <button className="text-button" type="button" onClick={() => openReportPreview('report-grupos', 'Grupos de estudio', false)}>Vista previa</button>
+                      <button className="text-button" type="button" onClick={() => openReportPreview('report-grupos', 'Grupos de estudio', true)}>Exportar PDF</button>
+                      <button className="text-button" type="button" onClick={openStudyGroupDeliveryPreview}>Listado para servidores</button>
+                    </div>
                   </div>
                   {!reportCycleStudyGroups.length ? <p className="empty-state">No hay grupos registrados para este año.</p> : (() => {
                     const pairedGroups = new Map();
@@ -3352,7 +3356,10 @@ export default function App() {
                               return members.length ? <section className="study-groups-report-item" key={sex}>
                                 <div><strong>{sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</strong><span>{group.nombre}{group?.historico ? ' · Histórico' : ''}</span></div>
                                 <small>{members.length} integrantes</small>
-                                <div className="study-group-member-list">{members.map(member => <div key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante)})</span></div>)}           </div>
+                                <div className="study-group-member-list">{members.map(member => <div key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante)})</span></div>)}</div>
+                              </section> : <div className="study-groups-report-item study-groups-report-item-empty" key={sex} aria-hidden="true"></div>;
+                            })}
+                          </div>
                         </article>
                       ))}
                     </div>;
