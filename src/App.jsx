@@ -2364,6 +2364,33 @@ export default function App() {
     if (autoPrint) previewWindow.setTimeout(() => previewWindow.print(), 500);
   }
 
+  function openStudyGroupDeliveryPreview() {
+    const previewWindow = window.open('', '_blank');
+    if (!previewWindow) return;
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const groups = [...reportCycleStudyGroups]
+      .filter(group => (group.grupo_estudio_integrantes || []).length > 0)
+      .sort((a,b) => Number(a.nivel_numero)-Number(b.nivel_numero) || a.sexo.localeCompare(b.sexo) || Number(a.numero)-Number(b.numero));
+    const groupHtml = groups.map(group => {
+      const members = [...(group.grupo_estudio_integrantes || [])].sort((a,b) =>
+        (['servidor','entrenante'].includes(a.tipo_integrante) ? 0 : 1) -
+        (['servidor','entrenante'].includes(b.tipo_integrante) ? 0 : 1) ||
+        (a.nombre_integrante || '').localeCompare(b.nombre_integrante || '', 'es')
+      );
+      const rows = members.map(member => {
+        const person = reportParticipants.find(item => item.id === member.participante_id);
+        const church = reportChurches.find(item => item.id === person?.iglesia_id);
+        const grade = person?.anio_escolar || person?.escolaridad_formulario || 'No registrado';
+        return '<tr><td>' + escapeHtml(person?.nombre_completo || member.nombre_integrante) + '</td><td>' + escapeHtml(church?.nombre || 'Sin iglesia registrada') + '</td><td>' + escapeHtml(grade) + '</td></tr>';
+      }).join('');
+      return '<section class="group-sheet"><h2>Nivel ' + escapeHtml(group.nivel_numero) + ' · ' + escapeHtml(formatLevelName(group.nivel_nombre)) + ' · ' + escapeHtml(group.nombre) + '</h2><p class="group-sex">' + (group.sexo === 'F' ? 'HERMANAS' : 'HERMANOS') + ' · ' + members.length + ' integrantes</p><table><thead><tr><th>Nombre completo</th><th>Iglesia</th><th>Grado escolar</th></tr></thead><tbody>' + rows + '</tbody></table></section>';
+    }).join('');
+    const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => '<link rel="stylesheet" href="' + link.href + '">').join('');
+    previewWindow.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Listado para servidores</title>' + stylesheets + '<style>body{background:#fff!important;padding:24px!important;font-family:Arial,sans-serif;color:#29483d}.preview-actions{display:flex;justify-content:flex-end;gap:10px;margin:0 auto 18px;max-width:1100px}.preview-actions button{border:0;border-radius:7px;padding:10px 16px;background:#29483d;color:#fff;font-weight:600;cursor:pointer}.preview-actions .secondary{background:#e9eeeb;color:#29483d}.document{max-width:1100px;margin:auto}.document h1{font-size:22px;margin:0 0 5px}.document .subtitle{color:#718078;margin:0 0 18px;font-size:12px}.group-sheet{border:1px solid #dfe7df;border-radius:8px;padding:14px;margin:0 0 14px;break-inside:avoid;page-break-inside:avoid}.group-sheet h2{font-size:15px;margin:0 0 5px}.group-sex{font-size:10px;font-weight:700;letter-spacing:.06em;color:#718078;margin:0 0 9px}.group-sheet table{width:100%;border-collapse:collapse;table-layout:fixed}.group-sheet th,.group-sheet td{text-align:left;padding:6px 8px;border-bottom:1px solid #e8ede8;font-size:11px;overflow-wrap:anywhere}.group-sheet th{background:#f3f6f3;color:#52685c;font-size:10px}.group-sheet th:first-child{width:43%}.group-sheet th:nth-child(2){width:32%}@media print{body{padding:0!important}.preview-actions{display:none!important}.group-sheet{break-inside:avoid;page-break-inside:avoid}}</style></head><body><div class="preview-actions"><button class="secondary" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close()}else{window.close()}">Volver</button><button onclick="window.print()">Imprimir / Guardar PDF</button></div><main class="document"><h1>Listado de grupos para servidores</h1><p class="subtitle">Escuela de la Verdad · Año ' + escapeHtml(reportCycle?.anio || '') + '</p>' + (groupHtml || '<p>No hay grupos con integrantes registrados.</p>') + '</main></body></html>');
+    previewWindow.document.close();
+    previewWindow.focus();
+  }
+
   function reportPreviewButtons(sectionId, title) {
     return <div className="report-preview-actions">
       <button className="text-button" type="button" onClick={() => openReportPreview(sectionId, title, false)}>Vista previa</button>
@@ -3300,7 +3327,7 @@ export default function App() {
                 {selectedReport === 'grupos' && <section id="report-grupos" className="profile-card finance-records groups-print-area">
                   <div className="report-breakdown-heading">
                     <div><p className="eyebrow">GRUPOS DE ESTUDIO · {reportCycle?.anio}</p><p className="field-hint">{reportCycleStudyGroups.filter(g=>(g.grupo_estudio_integrantes||[]).length>0).length} grupos · {reportCycleStudyGroups.reduce((sum,g)=>sum+(g.grupo_estudio_integrantes||[]).length,0)} integrantes</p></div>
-                    {reportPreviewButtons('report-grupos', 'Grupos de estudio')}
+                    <div className="report-preview-actions">{reportPreviewButtons('report-grupos', 'Grupos de estudio').props.children}<button className="text-button" type="button" onClick={openStudyGroupDeliveryPreview}>Listado para servidores</button></div>
                   </div>
                   {!reportCycleStudyGroups.length ? <p className="empty-state">No hay grupos registrados para este año.</p> : (() => {
                     const pairedGroups = new Map();
@@ -3325,19 +3352,7 @@ export default function App() {
                               return members.length ? <section className="study-groups-report-item" key={sex}>
                                 <div><strong>{sex === 'F' ? 'HERMANAS' : 'HERMANOS'}</strong><span>{group.nombre}{group?.historico ? ' · Histórico' : ''}</span></div>
                                 <small>{members.length} integrantes</small>
-                                <div className="study-group-member-grid">{members.map(member => {
-                                  const person = reportParticipants.find(item => item.id === member.participante_id);
-                                  const church = reportChurches.find(item => item.id === person?.iglesia_id);
-                                  const grade = person?.anio_escolar || person?.escolaridad_formulario || 'No registrado';
-                                  return <div className="study-group-member-card" key={member.id}>
-                                    <strong>{person?.nombre_completo || member.nombre_integrante}</strong>
-                                    <span><b>Iglesia:</b> {church?.nombre || 'Sin iglesia registrada'}</span>
-                                    <span><b>Grado escolar:</b> {grade}</span>
-                                  </div>;
-                                })}</div>
-                              </section> : <div className="study-groups-report-item study-groups-report-item-empty" key={sex} aria-hidden="true"></div>;
-                            })}
-                          </div>
+                                <div className="study-group-member-list">{members.map(member => <div key={member.id}>{member.nombre_integrante} <span>({member.tipo_integrante === 'entrenante' ? 'Entrenante · Servidor' : formatParticipantType(member.tipo_integrante)})</span></div>)}           </div>
                         </article>
                       ))}
                     </div>;
