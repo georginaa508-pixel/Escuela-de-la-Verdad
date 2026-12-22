@@ -2054,7 +2054,7 @@ export default function App() {
       supabase.from('configuracion_cuotas').select('ciclo_id, monto_general'),
       supabase.from('pagos_cuotas').select('id, cuota_inscripcion_id, monto, mora, fecha_pago, metodo, referencia').order('fecha_pago', { ascending: false }),
       supabase.from('movimientos_financieros').select('id, ciclo_id, tipo, concepto, monto, fecha, metodo, referencia, observaciones').order('fecha', { ascending: false }),
-      supabase.from('inscripciones').select('id, participante_id, ciclo_id, tipo_inscripcion, nivel_id'),
+      supabase.from('inscripciones').select('id, participante_id, ciclo_id, tipo_inscripcion, nivel_id, estado'),
       supabase.from('participantes').select('id, nombre_completo, iglesia_id, sexo'),
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
     ]);
@@ -2560,11 +2560,13 @@ export default function App() {
     setFinanceSaving(false);
   }
 
-  const financeCycleFees = financeFees.filter((fee) => fee.enrollment?.ciclo_id === financeCycleId);
+  const financeCycleFeesAll = financeFees.filter((fee) => fee.enrollment?.ciclo_id === financeCycleId);
+  // Las inscripciones retiradas no generan cuentas por cobrar, pero sus pagos históricos se conservan como ingresos.
+  const financeCycleFees = financeCycleFeesAll.filter((fee) => fee.enrollment?.estado !== 'retirado');
   const financeFilteredCycleFees = financeCycleFees.filter((fee) => !financeBalancesLocalityId || fee.enrollment?.iglesia_id === financeBalancesLocalityId);
   const financeUnassignedStandardCount = financeEnrollments.filter((item) => item.ciclo_id === financeCycleId && ['joven', 'servidor'].includes(item.tipo_inscripcion) && !financeFees.some((fee) => fee.inscripcion_id === item.id)).length;
   const financeCycleMovements = financeMovements.filter((item) => item.ciclo_id === financeCycleId);
-  const financeCyclePayments = financePayments.filter((payment) => financeCycleFees.some((fee) => fee.id === payment.cuota_inscripcion_id));
+  const financeCyclePayments = financePayments.filter((payment) => financeCycleFeesAll.some((fee) => fee.id === payment.cuota_inscripcion_id));
   const financePaidByQuota = new Map(financeCyclePayments.reduce((map, payment) => {
     map.set(payment.cuota_inscripcion_id, (map.get(payment.cuota_inscripcion_id) || 0) + Number(payment.monto || 0) + Number(payment.mora || 0));
     return map;
@@ -2572,7 +2574,7 @@ export default function App() {
   const financePendingFees = financeCycleFees.filter((fee) => Number(fee.monto_final || 0) - (financePaidByQuota.get(fee.id) || 0) > 0 && (!financeLocalityId || fee.enrollment?.iglesia_id === financeLocalityId));
   const financeTotalFees = financeCycleFees.reduce((sum, fee) => sum + Number(fee.monto_final || 0), 0);
   const financeTotalPaid = financeCyclePayments.reduce((sum, payment) => sum + Number(payment.monto || 0) + Number(payment.mora || 0), 0);
-  const financeBalance = Math.max(0, financeTotalFees - financeTotalPaid);
+  const financeBalance = financeCycleFees.reduce((sum, fee) => sum + Math.max(0, Number(fee.monto_final || 0) - (financePaidByQuota.get(fee.id) || 0)), 0);
   const financeReportRows = financeCycleFees
     .map((fee) => {
       const pagado = financePaidByQuota.get(fee.id) || 0;
