@@ -121,7 +121,11 @@ function GruposEstudio({ onBack, globalCycleId, onGlobalCycleChange, canEdit = t
   useEffect(() => { if (globalCycleId && globalCycleId !== cycleId) setCycleId(globalCycleId); }, [globalCycleId]);
 
   const selectedCycle = cycles.find(x => x.id === cycleId);
-  const cycleGroups = groups.filter(x => x.ciclo_id === cycleId);
+  const activeCycleParticipantIds = new Set(enrollments.filter(item => item.ciclo_id === cycleId && item.estado !== 'retirado').map(item => item.participante_id));
+  const cycleGroups = groups.filter(x => x.ciclo_id === cycleId).map(group => ({
+    ...group,
+    grupo_estudio_integrantes: (group.grupo_estudio_integrantes || []).filter(member => activeCycleParticipantIds.has(member.participante_id))
+  }));
   const orderedGroups = [...cycleGroups].sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
   const groupsByLevel = levels.map(level => ({ ...level, groups: orderedGroups.filter(group => group.nivel_id === level.id) })).filter(level => level.groups.length);
   const normalizedGroupSearch = appliedGroupSearch.trim().toLocaleLowerCase('es');
@@ -2163,14 +2167,19 @@ export default function App() {
   }, [activeModule, profile, globalCycleId]);
 
   const reportCycle = reportCycles.find((cycle) => cycle.id === reportCycleId);
-  const reportCycleStudyGroups = reportStudyGroups.filter((group) => group.ciclo_id === reportCycleId).sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
+  const reportCycleEnrollments = reportEnrollments.filter((item) => item.ciclo_id === reportCycleId && item.estado !== 'retirado');
+  const reportActiveEnrollmentParticipantIds = new Set(reportCycleEnrollments.map((item) => item.participante_id));
+  const reportCycleStudyGroups = reportStudyGroups.filter((group) => group.ciclo_id === reportCycleId).map((group) => ({
+    ...group,
+    grupo_estudio_integrantes: (group.grupo_estudio_integrantes || []).filter((member) => reportActiveEnrollmentParticipantIds.has(member.participante_id))
+  })).sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
   const reportCabanaSections = reportCabanas.filter((cabana) => cabana.ciclo_id === reportCycleId).map((cabana) => {
     const groupRows = reportCabanaGroups.filter((item) => item.ciclo_id === reportCycleId && item.cabana_id === cabana.id).map((assignment) => {
       const group = reportCycleStudyGroups.find((item) => item.id === assignment.grupo_id);
       const members = group?.grupo_estudio_integrantes || [];
       return { id: assignment.id, room: null, name: group ? `${group.nombre} · Nivel ${group.nivel_numero} · ${group.nivel_nombre}` : 'Grupo asignado', detail: members.map((member) => member.nombre_integrante).join(', ') || 'Sin integrantes registrados', count: members.length, kind: 'group' };
     });
-    const peopleRows = reportCabanaPeople.filter((item) => item.ciclo_id === reportCycleId && item.cabana_id === cabana.id).map((item) => {
+    const peopleRows = reportCabanaPeople.filter((item) => item.ciclo_id === reportCycleId && item.cabana_id === cabana.id && reportActiveEnrollmentParticipantIds.has(item.participante_id)).map((item) => {
       const person = reportParticipants.find((entry) => entry.id === item.participante_id);
       const church = reportChurches.find((entry) => entry.id === person?.iglesia_id);
       return { id: item.id, room: item.habitacion, name: item.nombre_integrante || person?.nombre_completo || 'Participante', detail: `${formatParticipantType(item.tipo_integrante || person?.tipo_participante)} · ${church?.nombre || 'Sin iglesia'}`, count: 1, kind: 'person', sex: person?.sexo || '' };
@@ -2203,7 +2212,6 @@ export default function App() {
     });
     return { cabana, rows, roomSections, occupied: rows.reduce((total, row) => total + row.count, 0) };
   });
-  const reportCycleEnrollments = reportEnrollments.filter((item) => item.ciclo_id === reportCycleId);
   const reportEnrollmentByParticipant = new Map(reportCycleEnrollments.map((item) => [item.participante_id, item]));
   const reportActiveParticipants = reportParticipants.filter((item) => item.activo !== false && reportEnrollmentByParticipant.has(item.id));
   const reportFilteredParticipants = reportActiveParticipants
@@ -2542,6 +2550,7 @@ export default function App() {
     const existingEnrollmentIds = new Set(financeFees.map((fee) => fee.inscripcion_id));
     const pendingAssignments = financeEnrollments.filter((item) =>
       item.ciclo_id === financeCycleId
+      && item.estado !== 'retirado'
       && ['joven', 'servidor'].includes(item.tipo_inscripcion)
       && !existingEnrollmentIds.has(item.id)
     );
@@ -2590,13 +2599,12 @@ export default function App() {
     setFinanceSaving(false);
   }
 
-  const financeCycleFeesAll = financeFees.filter((fee) => fee.enrollment?.ciclo_id === financeCycleId);
-  // Las inscripciones retiradas no generan cuentas por cobrar, pero sus pagos históricos se conservan como ingresos.
-  const financeCycleFees = financeCycleFeesAll.filter((fee) => fee.enrollment?.estado !== 'retirado');
+  // Las inscripciones anuladas y sus pagos asociados se excluyen de los totales financieros del año.
+  const financeCycleFees = financeFees.filter((fee) => fee.enrollment?.ciclo_id === financeCycleId && fee.enrollment?.estado !== 'retirado');
   const financeFilteredCycleFees = financeCycleFees.filter((fee) => !financeBalancesLocalityId || fee.enrollment?.iglesia_id === financeBalancesLocalityId);
-  const financeUnassignedStandardCount = financeEnrollments.filter((item) => item.ciclo_id === financeCycleId && ['joven', 'servidor'].includes(item.tipo_inscripcion) && !financeFees.some((fee) => fee.inscripcion_id === item.id)).length;
+  const financeUnassignedStandardCount = financeEnrollments.filter((item) => item.ciclo_id === financeCycleId && item.estado !== 'retirado' && ['joven', 'servidor'].includes(item.tipo_inscripcion) && !financeFees.some((fee) => fee.inscripcion_id === item.id)).length;
   const financeCycleMovements = financeMovements.filter((item) => item.ciclo_id === financeCycleId);
-  const financeCyclePayments = financePayments.filter((payment) => financeCycleFeesAll.some((fee) => fee.id === payment.cuota_inscripcion_id));
+  const financeCyclePayments = financePayments.filter((payment) => financeCycleFees.some((fee) => fee.id === payment.cuota_inscripcion_id));
   const financePaidByQuota = new Map(financeCyclePayments.reduce((map, payment) => {
     map.set(payment.cuota_inscripcion_id, (map.get(payment.cuota_inscripcion_id) || 0) + Number(payment.monto || 0) + Number(payment.mora || 0));
     return map;
