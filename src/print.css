@@ -1,7 +1,7 @@
 /* Configuración uniforme de impresión de reportes */
 @page {
   size: letter portrait;
-  margin: 0.5in;
+  margin: 0.25in;
 }
 
 @media print {
