@@ -3415,6 +3415,25 @@ export default function App() {
             <span className="module-count">{enrollments.filter((item) => item.ciclo_id === enrollmentCycleId && item.estado !== 'retirado').length} activas</span>
           </div>
 
+          {(() => {
+            const activeCycleEnrollments = enrollments.filter((item) =>
+              item.ciclo_id === enrollmentCycleId &&
+              item.estado !== 'retirado' &&
+              item.tipo_participacion !== 'no_asistio'
+            );
+            const fullTimeCount = activeCycleEnrollments.filter((item) =>
+              item.tipo_participacion !== 'medio_tiempo'
+            ).length;
+            const partTimeCount = activeCycleEnrollments.filter((item) =>
+              item.tipo_participacion === 'medio_tiempo'
+            ).length;
+            return (
+              <div className="finance-summary-grid enrollment-participation-summary" aria-label="Resumen de tipo de participación">
+                <article className="finance-summary-card"><span>Tiempo completo</span><strong>{fullTimeCount}</strong></article>
+                <article className="finance-summary-card"><span>Medio tiempo</span><strong>{partTimeCount}</strong></article>
+              </div>
+            );
+          })()}
           <div className="participant-fields enrollment-list-controls">
             <div className="participant-field">
               <label htmlFor="enrollment-search">Buscar inscripción</label>
