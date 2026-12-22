@@ -1467,7 +1467,7 @@ export default function App() {
       { data: levelData, error: levelQueryError },
     ] = await Promise.all([
       supabase.from('participantes')
-        .select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, correo_registro, correo_contacto, escolaridad_formulario, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at')
+        .select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, correo_registro, escolaridad_formulario, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at')
         .order('nombre_completo', { ascending: true }),
       supabase.from('iglesias')
         .select('id, nombre, activa')
@@ -1938,7 +1938,6 @@ export default function App() {
       sexo: selectedParticipant.sexo,
       telefono: selectedParticipant.telefono?.trim() || null,
       correo_registro: selectedParticipant.correo_registro?.trim() || null,
-      correo_contacto: selectedParticipant.correo_contacto?.trim() || null,
       necesita_libro: hasBookAndGuidelines && Boolean(selectedParticipant.necesita_libro),
       dieta_especial: selectedParticipant.dieta_especial?.trim() || null,
       formulario_directrices_firmado: hasBookAndGuidelines && Boolean(selectedParticipant.formulario_directrices_firmado),
@@ -2128,7 +2127,7 @@ export default function App() {
       { data: cabanaChildren, error: cabanaChildrenError },
     ] = await Promise.all([
       supabase.from('ciclos_escolares').select('id, anio, estado').order('anio', { ascending: false }),
-      supabase.from('participantes').select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, correo_registro, correo_contacto, escolaridad_formulario, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at'),
+      supabase.from('participantes').select('id, codigo, nombre_completo, iglesia_id, tipo_participante, fecha_nacimiento, sexo, telefono, correo_registro, escolaridad_formulario, necesita_libro, dieta_especial, formulario_directrices_firmado, sistema_educativo, anio_escolar, semestre, activo, created_at'),
       supabase.from('iglesias').select('id, nombre, activa').order('nombre', { ascending: true }),
       ['coordinacion_general', 'consulta'].includes(profile?.rol) ? supabase.from('niveles').select('id, numero, nombre, activo').order('numero', { ascending: true }) : Promise.resolve({ data: [], error: null }),
       supabase.from('inscripciones').select('id, participante_id, ciclo_id, nivel_id, tipo_inscripcion, tipo_participacion, estado').neq('estado', 'retirado'),
