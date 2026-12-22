@@ -2355,7 +2355,7 @@ export default function App() {
       .preview-actions button.secondary{background:#e9eeeb;color:#29483d}
       .preview-document{max-width:1100px;margin:0 auto}
       @media print{body{padding:0!important}.preview-actions{display:none!important}.preview-document{max-width:none}}
-    </style></head><body><div class="preview-actions"><button class="secondary" onclick="window.close()">Cerrar vista previa</button><button onclick="window.print()">Guardar como PDF</button></div><main class="preview-document">${reportContent.outerHTML}</main></body></html>`);
+    </style></head><body><div class="preview-actions"><button class="secondary" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close();}else if(document.referrer){window.location.replace(document.referrer);}else{window.close();}">Volver al reporte</button><button onclick="window.print()">Guardar como PDF</button></div><main class="preview-document">${reportContent.outerHTML}</main></body></html>`);
     previewWindow.document.close();
     previewWindow.focus();
     if (autoPrint) previewWindow.setTimeout(() => previewWindow.print(), 500);
