@@ -2347,6 +2347,9 @@ export default function App() {
     const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => `<link rel="stylesheet" href="${link.href}">`).join('');
     const inlineStyles = [...document.querySelectorAll('style')].map(style => style.outerHTML).join('');
     const reportContent = section.cloneNode(true);
+    // La vista previa se abre en otra ventana: marcar la sección como área imprimible
+    // evita que las reglas globales de impresión oculten reportes sin esa clase.
+    reportContent.classList.add('report-print-area');
     reportContent.querySelectorAll('.report-preview-actions, button, .finance-toolbar, .participant-fields, .auth-error').forEach(element => element.remove());
     previewWindow.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${stylesheets}${inlineStyles}<style>
       body{background:#fff!important;padding:24px!important}
