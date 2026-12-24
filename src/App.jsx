@@ -658,7 +658,12 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   // Quienes ya están alojados en cabañas familiares conservan su grupo de estudio,
   // pero no vuelven a ocupar espacio en las cabañas generales.
   const familyParticipantIds = new Set(cycleFamilyAssignments.map(item=>item.participante_id).filter(Boolean));
-  const generalCabanaGroupMembers = group => (group.grupo_estudio_integrantes||[]).filter(member=>!familyParticipantIds.has(member.participante_id));
+  const normalizeCabanaName = value => (value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLocaleLowerCase('es');
+  const familyParticipantNames = new Set(cycleFamilyAssignments.map(item=>normalizeCabanaName(item.nombre_integrante)).filter(Boolean));
+  // Excluir del cupo general a quien ya tiene alojamiento familiar, incluso si un registro antiguo no conserva participante_id.
+  const generalCabanaGroupMembers = group => (group.grupo_estudio_integrantes||[]).filter(member=>
+    !familyParticipantIds.has(member.participante_id) && !familyParticipantNames.has(normalizeCabanaName(member.nombre_integrante))
+  );
   const groupSize = group => generalCabanaGroupMembers(group).length;
   const assignedTo = cabana => cycleAssignments.filter(x=>x.cabana_id===cabana.id).map(x=>groups.find(g=>g.id===x.grupo_id)).filter(Boolean);
   const childrenInCabana = cabana => children.filter(child=>child.ciclo_id===cycleId && child.cabana_id===cabana.id && child.activo!==false);
