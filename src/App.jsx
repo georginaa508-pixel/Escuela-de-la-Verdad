@@ -655,7 +655,11 @@ function Cabanas({ onBack, globalCycleId, onGlobalCycleChange, canEdit = true })
   const familyRoomOccupancy = (cabinId,room) => cycleFamilyAssignments.filter(item=>item.cabana_id===cabinId && Number(item.habitacion)===Number(room)).length;
   const familyRoomOptions = [1,2,3,4,5].map(room=>({room,capacity:familyRoomCapacity(room),used:familyRoomOccupancy(selectedFamilyCabana,room)}));
   const assignedGroups = new Set(cycleAssignments.map(x=>x.grupo_id));
-  const groupSize = group => (group.grupo_estudio_integrantes||[]).length;
+  // Quienes ya están alojados en cabañas familiares conservan su grupo de estudio,
+  // pero no vuelven a ocupar espacio en las cabañas generales.
+  const familyParticipantIds = new Set(cycleFamilyAssignments.map(item=>item.participante_id).filter(Boolean));
+  const generalCabanaGroupMembers = group => (group.grupo_estudio_integrantes||[]).filter(member=>!familyParticipantIds.has(member.participante_id));
+  const groupSize = group => generalCabanaGroupMembers(group).length;
   const assignedTo = cabana => cycleAssignments.filter(x=>x.cabana_id===cabana.id).map(x=>groups.find(g=>g.id===x.grupo_id)).filter(Boolean);
   const childrenInCabana = cabana => children.filter(child=>child.ciclo_id===cycleId && child.cabana_id===cabana.id && child.activo!==false);
   const serversInCabana = cabana => cycleFamilyAssignments.filter(server=>server.cabana_id===cabana.id);
@@ -2168,9 +2172,10 @@ export default function App() {
   const reportCycle = reportCycles.find((cycle) => cycle.id === reportCycleId);
   const reportCycleEnrollments = reportEnrollments.filter((item) => item.ciclo_id === reportCycleId && item.estado !== 'retirado');
   const reportActiveEnrollmentParticipantIds = new Set(reportCycleEnrollments.map((item) => item.participante_id));
+  const reportFamilyParticipantIds = new Set(reportCabanaPeople.filter((item) => item.ciclo_id === reportCycleId && item.participante_id).map((item) => item.participante_id));
   const reportCycleStudyGroups = reportStudyGroups.filter((group) => group.ciclo_id === reportCycleId).map((group) => ({
     ...group,
-    grupo_estudio_integrantes: (group.grupo_estudio_integrantes || []).filter((member) => reportActiveEnrollmentParticipantIds.has(member.participante_id))
+    grupo_estudio_integrantes: (group.grupo_estudio_integrantes || []).filter((member) => reportActiveEnrollmentParticipantIds.has(member.participante_id) && !reportFamilyParticipantIds.has(member.participante_id))
   })).sort((a,b) => a.nivel_numero-b.nivel_numero || a.sexo.localeCompare(b.sexo) || a.numero-b.numero);
   const reportCabanaSections = reportCabanas.filter((cabana) => cabana.ciclo_id === reportCycleId).map((cabana) => {
     const groupRows = reportCabanaGroups.filter((item) => item.ciclo_id === reportCycleId && item.cabana_id === cabana.id).map((assignment) => {
