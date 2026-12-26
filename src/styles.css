@@ -1285,6 +1285,9 @@ html {
 .registration-person span, .registration-person small { color:#7a8980; font-size:11px; }
 .registration-check { display:flex; align-items:center; gap:7px; color:#435e52; font-size:11px; font-weight:600; cursor:pointer; }
 .registration-check input { width:16px; height:16px; accent-color:#356b5c; }
+.registration-arrival-button { border:1px solid #356b5c; border-radius:8px; background:#fff; color:#356b5c; padding:9px 11px; font:inherit; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.registration-arrival-button:hover:not(:disabled) { background:#edf5f0; }
+.registration-arrival-button.is-arrived, .registration-arrival-button:disabled { background:#edf5f0; border-color:#cbded2; color:#356b5c; cursor:default; }
 .registration-finance { display:flex; flex-direction:column; gap:3px; text-align:right; }
 .registration-finance small { color:#7a8980; font-size:10px; }
 .registration-finance strong { font-size:12px; }
