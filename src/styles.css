@@ -1288,6 +1288,11 @@ html {
 .registration-arrival-button { border:1px solid #356b5c; border-radius:8px; background:#fff; color:#356b5c; padding:9px 11px; font:inherit; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap; }
 .registration-arrival-button:hover:not(:disabled) { background:#edf5f0; }
 .registration-arrival-button.is-arrived, .registration-arrival-button:disabled { background:#edf5f0; border-color:#cbded2; color:#356b5c; cursor:default; }
+.registration-arrival-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.registration-arrival-button.registration-not-arrived { border-color:#c98e82; color:#995849; }
+.registration-arrival-button.registration-not-arrived:hover:not(:disabled) { background:#fbf0ed; }
+.registration-arrival-button.is-not-arrived, .registration-arrival-button.registration-not-arrived:disabled { background:#fbf0ed; border-color:#e8c9c1; color:#995849; cursor:default; }
+.registration-pending { color:#7a8980; font-size:10px; }
 .registration-finance { display:flex; flex-direction:column; gap:3px; text-align:right; }
 .registration-finance small { color:#7a8980; font-size:10px; }
 .registration-finance strong { font-size:12px; }
