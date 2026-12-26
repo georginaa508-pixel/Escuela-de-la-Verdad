@@ -169,9 +169,15 @@ export default function Registro({ onBack, globalCycleId, onGlobalCycleChange, p
                   <span>{person.iglesia}{person.codigo ? ` · ${person.codigo}` : ''}</span>
                   <small>{({ joven: 'Joven', servidor: 'Servidor', entrenante: 'Entrenante', mensajero: 'Mensajero', cocina: 'Cocina' })[person.tipo] || 'Participante'}</small>
                 </div>
-                <button className={`registration-arrival-button ${arrivedNow ? 'is-arrived' : ''}`} type="button" disabled={arrivedNow || savingId === person.id} onClick={() => saveCheckin(person, { llego: true })}>
-                  {savingId === person.id ? 'Guardando…' : arrivedNow ? '✓ Llegada confirmada' : 'Confirmar llegada'}
-                </button>
+                <div className="registration-arrival-actions" aria-label={`Confirmar asistencia de ${person.nombre_completo}`}>
+                  <button className={`registration-arrival-button ${arrivedNow ? 'is-arrived' : ''}`} type="button" disabled={savingId === person.id || (arrivedNow && person.registro?.llego === true)} onClick={() => saveCheckin(person, { llego: true })}>
+                    {savingId === person.id ? 'Guardando…' : '✓ Llegó'}
+                  </button>
+                  <button className={`registration-arrival-button registration-not-arrived ${person.registro && !person.registro.llego ? 'is-not-arrived' : ''}`} type="button" disabled={savingId === person.id || Boolean(person.registro && person.registro.llego === false)} onClick={() => saveCheckin(person, { llego: false })}>
+                    {savingId === person.id ? 'Guardando…' : 'No llegó'}
+                  </button>
+                  {!person.registro && <small className="registration-pending">Pendiente</small>}
+                </div>
                 <label className="registration-check">
                   <input type="checkbox" checked={formSigned} disabled={!arrivedNow || savingId === person.id} onChange={event => saveCheckin(person, { formulario_firmado: event.target.checked })} />
                   <span>Formulario firmado</span>
