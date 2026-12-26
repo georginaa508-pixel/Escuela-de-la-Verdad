@@ -116,7 +116,7 @@ export default function Registro({ onBack, globalCycleId, onGlobalCycleChange, p
     (!search || normalize(row.nombre_completo).includes(normalize(search)) || normalize(row.codigo).includes(normalize(search))) &&
     (!locality || row.iglesia === locality)
   ), [rows, search, locality]);
-  const arrived = rows.filter(row => row.registro?.llego !== false).length;
+  const arrived = rows.filter(row => Boolean(row.registro?.llego)).length;
   const signed = rows.filter(row => row.registro?.llego && row.registro?.formulario_firmado).length;
   const missingForms = arrived - signed;
 
@@ -160,7 +160,7 @@ export default function Registro({ onBack, globalCycleId, onGlobalCycleChange, p
       ) : (
         <div className="registration-list">
           {filtered.map(person => {
-            const arrivedNow = person.registro?.llego !== false;
+            const arrivedNow = Boolean(person.registro?.llego);
             const formSigned = Boolean(person.registro?.formulario_firmado);
             return (
               <article className="registration-row" key={person.id}>
@@ -169,10 +169,9 @@ export default function Registro({ onBack, globalCycleId, onGlobalCycleChange, p
                   <span>{person.iglesia}{person.codigo ? ` · ${person.codigo}` : ''}</span>
                   <small>{({ joven: 'Joven', servidor: 'Servidor', entrenante: 'Entrenante', mensajero: 'Mensajero', cocina: 'Cocina' })[person.tipo] || 'Participante'}</small>
                 </div>
-                <label className="registration-check">
-                  <input type="checkbox" checked={arrivedNow} disabled={savingId === person.id} onChange={event => saveCheckin(person, { llego: event.target.checked })} />
-                  <span>Llegó</span>
-                </label>
+                <button className={`registration-arrival-button ${arrivedNow ? 'is-arrived' : ''}`} type="button" disabled={arrivedNow || savingId === person.id} onClick={() => saveCheckin(person, { llego: true })}>
+                  {savingId === person.id ? 'Guardando…' : arrivedNow ? '✓ Llegada confirmada' : 'Confirmar llegada'}
+                </button>
                 <label className="registration-check">
                   <input type="checkbox" checked={formSigned} disabled={!arrivedNow || savingId === person.id} onChange={event => saveCheckin(person, { formulario_firmado: event.target.checked })} />
                   <span>Formulario firmado</span>
